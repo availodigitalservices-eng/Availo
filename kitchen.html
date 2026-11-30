@@ -101,6 +101,8 @@
 
         <div class="note">
             📌 <b>ఇది ముఖ్యం:</b> ఈ పేజీని టాబ్లెట్‌లో తెరిచి ఉంచండి — టాబ్లెట్ ఆఫ్ చేయొద్దు, పేజీ మూయొద్దు.
+            టాబ్లెట్‌లో <b>Fully Kiosk Browser</b> (ఉచితం) వేసి ఈ పేజీకి లాక్ చేస్తే — పేజీ మూసేయడం, వేరే యాప్‌కి వెళ్లడం కుదరదు; టాబ్లెట్ ఆఫ్ అయి మళ్లీ ఆన్ అయినా పేజీ తనే తెరుచుకుంటుంది. ఒకసారి సెటప్ చేస్తే చాలు, మళ్లీ మనతో పని ఉండదు.
+            స్క్రీన్ నిద్రపోకుండా పేజీ తనే చూసుకుంటుంది; ఇంటర్నెట్ పోతే 90 సెకన్లలో తిరిగి కనెక్ట్ అవుతుంది.
             బ్రౌజర్ సౌండ్‌ను అనుమతించదు కాబట్టి, ముందు పైన ఉన్న <b>సౌండ్ బటన్‌ను ఒక్కసారి నొక్కాలి</b> — ఆ తర్వాతే బజర్ + వాయిస్ వినిపిస్తాయి.
             కొత్త ఆర్డర్ లేదా రీఫిల్ వచ్చిన ప్రతిసారీ బజర్ <b>3 సార్లు</b> మోగి, తెలుగులో ఒకసారి చెప్తుంది.
             పేజీ తెరిచినప్పుడు గత ఆర్డర్లు కూడా కనిపిస్తాయి (బజర్ లేకుండా). ✅ చూశాను నొక్కితే ఆ ఆర్డర్ కిచెన్ డిస్‌ప్లే నుంచి పూర్తిగా తొలగిపోతుంది.
@@ -364,6 +366,12 @@
         function advanceDineOrder(orderId, nextStatus, currentStatus) {
             if (!db || !orderId || !nextStatus) return;
             const patch = { status: nextStatus };
+            // Delivery dispatch (30 Nov 2026): stamp the moment the rider
+            // leaves so the customer's tracker can count the 10–15 minute
+            // delivery window from dispatch. The customer page reads this
+            // from the record; if it is missing (old order), the tracker
+            // falls back to its first sight of out-for-delivery.
+            if (nextStatus === 'out-for-delivery') patch.dispatchedAt = Date.now();
             if (currentStatus === 'out-for-delivery') patch.liveLocation = null;
             db.ref(DINE_ORDERS_PATH + '/' + orderId).update(patch).catch(function () {});
         }
@@ -609,10 +617,63 @@
             document.addEventListener('visibilitychange', availoHandleVisibilityChange);
         }
 
+        // ---- Always-on: screen awake + heartbeat + auto-recovery ----
+        // (1) Wake Lock: the tablet screen never sleeps while this page is
+        // open. Re-requested whenever the page becomes visible again, and
+        // after the sound tap (a user gesture helps the browser grant it).
+        let availoWakeLock = null;
+        async function availoRequestWakeLock() {
+            try {
+                if (!('wakeLock' in navigator)) return;
+                availoWakeLock = await navigator.wakeLock.request('screen');
+            } catch (e) { /* unsupported or denied — page still works */ }
+        }
+        availoRequestWakeLock();
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) availoRequestWakeLock();
+        });
+        soundBtn.addEventListener('click', function () { availoRequestWakeLock(); });
+
+        // (2) Heartbeat: every 30 s the display writes the time to Firebase,
+        // so anyone can tell whether the kitchen screen is alive without
+        // phoning us. Written under availo-kitchen-v1 (same open node).
+        function availoHeartbeat() {
+            try {
+                if (!db || !firebase || !firebase.database) return;
+                db.ref('availo-kitchen-v1/kitchenHeartbeat').set({
+                    ts: firebase.database.ServerValue.TIMESTAMP
+                }).catch(function () {});
+            } catch (e) { /* best-effort only */ }
+        }
+        availoHeartbeat();
+        setInterval(availoHeartbeat, 30000);
+
+        // (3) Auto-recovery: if Firebase stays disconnected, reload the page
+        // after 90 s so it reconnects by itself. After a reload the sound
+        // button needs one tap again (browser rule — audio needs a tap;
+        // the red banner says so). Reloads are sequential, so they never
+        // pile up connections.
+        let availoOfflineSince = null;
+        let availoReloadTimer = null;
+        function availoWatchConnection(on) {
+            if (on) {
+                availoOfflineSince = null;
+                if (availoReloadTimer) { clearTimeout(availoReloadTimer); availoReloadTimer = null; }
+                return;
+            }
+            if (availoOfflineSince === null) {
+                availoOfflineSince = Date.now();
+                availoReloadTimer = setTimeout(function () {
+                    try { location.reload(); } catch (e) {}
+                }, 90000);
+            }
+        }
+
         if (db) {
             db.ref('.info/connected').on('value', function (snap) {
                 const on = snap.val() === true;
                 connStatus.textContent = on ? '🟢 కనెక్ట్ అయ్యింది' : '🔴 కనెక్ట్ కాలేదు — ఇంటర్నెట్ చూడండి';
+                availoWatchConnection(on);
             });
 
             // History + live: load the last 20 events per node SILENTLY (no

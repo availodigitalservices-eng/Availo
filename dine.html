@@ -2579,6 +2579,11 @@
             thankYouSpeak: { te: "థాంక్యూ సర్! మీ ఆర్డర్ కిచెన్‌కు వెళ్ళింది. పదిహేను నిమిషాల్లో వేడి వేడిగా మీ టేబుల్ వద్దకు వస్తుంది. మధ్యలో ఉల్లిపాయలు, నిమ్మకాయ, పెరుగు లేదా ఏసీ అడ్జస్ట్‌మెంట్ కోసం కింద బటన్లు వాడుకోండి సర్.", en: "Thank you, sir! Your order has gone to the kitchen. It will reach your table hot in fifteen minutes. Meanwhile, use the buttons below for onions, lemon, curd or AC adjustment, sir.", hi: "धन्यवाद सर! आपका ऑर्डर किचन चला गया है। पंद्रह मिनट में गरमागरम आपकी टेबल पर आ जाएगा। बीच में प्याज़, नींबू, दही या एसी के लिए नीचे दिए गए बटन इस्तेमाल कीजिए सर।" },
             trackerTitle: { te: "లైవ్ ఆర్డర్ ట్రాకర్", en: "LIVE ORDER TRACKER", hi: "लाइव ऑर्डर ट्रैकर" },
             trackerEtaLabel: { te: "అంచనా సమయం", en: "Estimated time", hi: "अनुमानित समय" },
+            // Delivery countdown (30 Nov 2026): once the rider leaves,
+            // the customer sees "10–15 నిమిషాల్లో డెలివరీ" counting down
+            // from dispatchedAt — the same 15-minute window as the cooking
+            // timer, but counted from dispatch, not from confirmation.
+            trackerDeliveryEtaLabel: { te: "10–15 నిమిషాల్లో డెలివరీ", en: "Delivery in 10–15 minutes", hi: "10–15 मिनट में डिलीवरी" },
             // Confirmation-gated ETA (28 Nov 2026): while the order is only
             // 'received', the restaurant has not confirmed yet — show this
             // waiting line instead of any timer.
@@ -3461,6 +3466,9 @@
         // (the guard's pickup confirmation — "గేట్ దగ్గర ఉంది"), with one
         // extra stage in between: 'out-for-delivery' (rider GPS pilot —
         // the rider left with the food, live location shared on WhatsApp).
+        // The kitchen stamps dispatchedAt on the record when the rider
+        // leaves (30 Nov 2026); the customer tracker counts the 10–15
+        // minute delivery window from it.
         // The listener accepts the union of both stage lists.
         const TRACKER_STAGES_DINEIN = ['received', 'preparing', 'ready', 'served'];
         const TRACKER_STAGES_DELIVERY = ['received', 'preparing', 'ready', 'out-for-delivery', 'at-gate'];
@@ -3540,8 +3548,34 @@
             } catch (e) { return false; }
         }
 
-        function saveActiveOrder(orderId, billInfo, mode, placedAt, confirmedAt) {
-            try { localStorage.setItem(ACTIVE_ORDER_KEY, JSON.stringify({ orderId, billInfo, mode: mode || 'dine-in', placedAt: placedAt || Date.now(), confirmedAt: confirmedAt || null })); } catch (e) {}
+        function saveActiveOrder(orderId, billInfo, mode, placedAt, confirmedAt, dispatchedAt) {
+            try { localStorage.setItem(ACTIVE_ORDER_KEY, JSON.stringify({ orderId, billInfo, mode: mode || 'dine-in', placedAt: placedAt || Date.now(), confirmedAt: confirmedAt || null, dispatchedAt: dispatchedAt || null })); } catch (e) {}
+        }
+
+        // Delivery dispatch fallback (30 Nov 2026): the per-order key
+        // remembers the first time THIS tracker saw the order out for
+        // delivery, so an old order dispatched before dispatchedAt existed
+        // still gets a delivery countdown (counted from first sight, not
+        // from order time). Keyed by order id, as the dispatch stamp is.
+        const DISPATCHED_AT_PREFIX = 'availo_dine_dispatched_';
+        function saveDispatchedAt(orderId, ts) {
+            try { localStorage.setItem(DISPATCHED_AT_PREFIX + orderId, String(ts)); } catch (e) {}
+        }
+        function readDispatchedAt(orderId) {
+            try {
+                const v = localStorage.getItem(DISPATCHED_AT_PREFIX + orderId);
+                const n = v ? Number(v) : NaN;
+                return (Number.isFinite(n) && n > 0) ? n : null;
+            } catch (e) { return null; }
+        }
+        // Stamp dispatchedAt once (first sight of out-for-delivery) and
+        // persist it both ways: the active-order record and the per-order
+        // key. Never re-stamps — the countdown must not restart.
+        function stampDispatchedAt() {
+            if (!trackerState || trackerState.dispatchedAt) return;
+            trackerState.dispatchedAt = Date.now();
+            saveDispatchedAt(trackerState.orderId, trackerState.dispatchedAt);
+            saveActiveOrder(trackerState.orderId, trackerState.billInfo, trackerState.mode, trackerState.placedAt, trackerState.confirmedAt, trackerState.dispatchedAt);
         }
 
         function clearActiveOrder() {
@@ -3574,9 +3608,9 @@
                         // timer from placedAt (not "now").
                         if (firstSnap && !trackerState.confirmedAt && rec.status !== 'received') {
                             trackerState.confirmedAt = trackerState.placedAt || Date.now();
-                            saveActiveOrder(trackerState.orderId, trackerState.billInfo, trackerState.mode, trackerState.placedAt, trackerState.confirmedAt);
+                            saveActiveOrder(trackerState.orderId, trackerState.billInfo, trackerState.mode, trackerState.placedAt, trackerState.confirmedAt, trackerState.dispatchedAt);
                         }
-                        updateTrackerStatus(rec.status, announce, rec.liveLocation);
+                        updateTrackerStatus(rec.status, announce, rec.liveLocation, rec.dispatchedAt);
                     }
                 }, function () { /* read failed: keep the last known status */ });
             } catch (e) { trackerListenerRef = null; }
@@ -3587,12 +3621,23 @@
             trackerListenerRef = null;
         }
 
-        function updateTrackerStatus(status, announce, liveLocation) {
+        function updateTrackerStatus(status, announce, liveLocation, dispatchedAt) {
             if (!trackerState) return;
             const prev = trackerState.status;
             trackerState.status = status;
             if (liveLocation !== undefined) trackerState.liveLocation = liveLocation || '';
             renderTrackerSteps();
+            // Delivery dispatch (30 Nov 2026): the kitchen stamps
+            // dispatchedAt on the Firebase record when the rider leaves.
+            // Adopt it when the record carries one; otherwise stamp the
+            // first time this tracker sees the order out for delivery
+            // (old orders dispatched before this change have none).
+            if (typeof dispatchedAt === 'number' && dispatchedAt > 0 && !trackerState.dispatchedAt) {
+                trackerState.dispatchedAt = dispatchedAt;
+                saveDispatchedAt(trackerState.orderId, dispatchedAt);
+                saveActiveOrder(trackerState.orderId, trackerState.billInfo, trackerState.mode, trackerState.placedAt, trackerState.confirmedAt, trackerState.dispatchedAt);
+            }
+            if (status === 'out-for-delivery' && !trackerState.dispatchedAt) stampDispatchedAt();
             // Confirmation (28 Nov 2026): the FIRST move past 'received'
             // is the restaurant's confirmation — the kitchen taps
             // "👨‍🍳 తయారు మొదలు" on kitchen.html, which sets status
@@ -3602,7 +3647,7 @@
             // was skipped — confirmedAt is then stamped at that moment.)
             if (status !== 'received' && !trackerState.confirmedAt) {
                 trackerState.confirmedAt = Date.now();
-                saveActiveOrder(trackerState.orderId, trackerState.billInfo, trackerState.mode, trackerState.placedAt, trackerState.confirmedAt);
+                saveActiveOrder(trackerState.orderId, trackerState.billInfo, trackerState.mode, trackerState.placedAt, trackerState.confirmedAt, trackerState.dispatchedAt);
             }
             // Once the food is ready / served / at the gate, the ETA
             // countdown has done its job — freeze it.
@@ -3683,30 +3728,71 @@
             return Math.max(0, TRACKER_ETA_MINUTES * 60 - Math.floor((Date.now() - trackerEtaBaseMs()) / 1000));
         }
 
+        // Delivery countdown base (30 Nov 2026): the rider's 15-minute
+        // delivery window starts when the order leaves with the rider
+        // (dispatchedAt), not when the kitchen confirmed it. Same
+        // 15-minute length as the cooking timer — the customer was
+        // promised delivery in 10–15 minutes.
+        function trackerDeliveryActive() {
+            if (!trackerState) return false;
+            return trackerState.status === 'out-for-delivery' || (trackerState.status === 'at-gate' && !!trackerState.dispatchedAt);
+        }
+
+        function trackerDeliveryRemainingSec() {
+            if (!trackerState) return TRACKER_ETA_MINUTES * 60;
+            const base = trackerState.dispatchedAt || Date.now();
+            return Math.max(0, TRACKER_ETA_MINUTES * 60 - Math.floor((Date.now() - base) / 1000));
+        }
+
         // Show/hide the waiting line vs the cooking animation + ETA card:
         // 'received' -> waiting line only (no timer — not confirmed yet).
         // 'preparing' -> cooking animation + timer running from confirmedAt.
-        // 'ready'/'served'/'at-gate'/'out-for-delivery' -> timer frozen,
-        // cooking animation hidden (food is done cooking).
+        // 'ready'/'served' -> cooking timer frozen, animation hidden.
+        // 'out-for-delivery' -> cooking animation hidden; the DELIVERY
+        // countdown runs from dispatchedAt with the "10–15 నిమిషాల్లో
+        // డెలివరీ" label (steps stay visible, so the customer still sees
+        // where the order has reached).
+        // 'at-gate' -> delivery countdown frozen, same as the cooking
+        // timer freezes at 'ready'/'served'.
         function renderTrackerEtaState() {
             const waitingEl = document.getElementById('trackerWaitingLine');
             const etaWrap = document.getElementById('trackerEtaWrap');
             const animEl = document.getElementById('trackerCookAnim');
+            const etaLabelEl = document.getElementById('trackerEtaLabel');
             if (!trackerState || !waitingEl || !etaWrap) return;
             const confirmed = !!trackerState.confirmedAt;
+            const dispatched = !!trackerState.dispatchedAt;
+            const outForDelivery = trackerState.status === 'out-for-delivery';
+            const deliveryFrozen = trackerState.status === 'at-gate' && dispatched;
             const done = trackerState.status === 'ready' || trackerState.status === 'served' || trackerState.status === 'at-gate' || trackerState.status === 'out-for-delivery';
             waitingEl.style.display = confirmed ? 'none' : '';
-            etaWrap.style.display = confirmed ? '' : 'none';
+            etaWrap.style.display = (confirmed || dispatched) ? '' : 'none';
             if (animEl) animEl.style.display = (confirmed && !done) ? '' : 'none';
-            if (confirmed && !done) startTrackerEta();
-            else stopTrackerEta();
+            if (outForDelivery) {
+                if (etaLabelEl) etaLabelEl.textContent = t('trackerDeliveryEtaLabel');
+                startTrackerEta();
+            } else if (deliveryFrozen) {
+                if (etaLabelEl) etaLabelEl.textContent = t('trackerDeliveryEtaLabel');
+                renderTrackerEta();
+                stopTrackerEta();
+            } else if (confirmed && !done) {
+                if (etaLabelEl) etaLabelEl.textContent = t('trackerEtaLabel');
+                startTrackerEta();
+            } else {
+                stopTrackerEta();
+            }
         }
 
         function renderTrackerEta() {
             const el = document.getElementById('trackerEtaDigits');
             if (!el) return;
-            const s = trackerEtaRemainingSec();
-            el.innerText = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+            // While the rider is on the way (or frozen at the gate), the
+            // digits count the delivery window from dispatchedAt, not the
+            // cooking window from confirmedAt. textContent (not innerText)
+            // so the digits are readable in tests as well as the browser
+            // — same rendering for plain text.
+            const s = trackerDeliveryActive() ? trackerDeliveryRemainingSec() : trackerEtaRemainingSec();
+            el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
         }
 
         function startTrackerEta() {
@@ -3714,7 +3800,13 @@
             renderTrackerEta();
             trackerEtaInterval = setInterval(function () {
                 renderTrackerEta();
-                if (trackerEtaRemainingSec() <= 0) stopTrackerEta();
+                // Stop when the countdown actually on screen hits zero —
+                // the delivery window while the rider is on the way, the
+                // cooking window otherwise (30 Nov 2026: the old check
+                // only looked at the cooking window, so a slow kitchen
+                // would have frozen the delivery countdown after 1 s).
+                const left = trackerDeliveryActive() ? trackerDeliveryRemainingSec() : trackerEtaRemainingSec();
+                if (left <= 0) stopTrackerEta();
             }, 1000);
         }
 
@@ -3722,13 +3814,15 @@
             if (trackerEtaInterval) { clearInterval(trackerEtaInterval); trackerEtaInterval = null; }
         }
 
-        function displayLiveTrackerScreen(billInfo, orderRef, speak, mode, placedAt, confirmedAt) {
+        function displayLiveTrackerScreen(billInfo, orderRef, speak, mode, placedAt, confirmedAt, dispatchedAt) {
             const orderId = orderRef || '';
             // A saved confirmedAt means the restaurant already confirmed
             // this order before the reload — show it as 'preparing' at
             // once (the live listener corrects the exact status a moment
-            // later); otherwise the order is still waiting for confirmation.
-            trackerState = { billInfo: billInfo, orderId: orderId, status: confirmedAt ? 'preparing' : 'received', mode: (mode === 'delivery') ? 'delivery' : 'dine-in', liveLocation: '', placedAt: placedAt || Date.now(), confirmedAt: confirmedAt || null };
+            // later); a saved dispatchedAt means the rider already left —
+            // show it as 'out-for-delivery' the same way. Otherwise the
+            // order is still waiting for confirmation.
+            trackerState = { billInfo: billInfo, orderId: orderId, status: dispatchedAt ? 'out-for-delivery' : (confirmedAt ? 'preparing' : 'received'), mode: (mode === 'delivery') ? 'delivery' : 'dine-in', liveLocation: '', placedAt: placedAt || Date.now(), confirmedAt: confirmedAt || null, dispatchedAt: dispatchedAt || readDispatchedAt(orderId) || null };
             const container = document.getElementById('mainContainer');
             container.innerHTML = `
                 <div class="tracker-card">
@@ -3806,7 +3900,10 @@
             setText('trackerTitle', t('trackerTitle'));
             setText('trackerWaitingLine', t('trackerWaitingConfirm'));
             setText('trackerCookingLabel', t('trackerCookingNow'));
-            setText('trackerEtaLabel', t('trackerEtaLabel'));
+            // Delivery label when the rider is on the way (or frozen at
+            // the gate), otherwise the cooking ETA label.
+            const etaLabelEl = document.getElementById('trackerEtaLabel');
+            if (etaLabelEl) etaLabelEl.textContent = trackerDeliveryActive() ? t('trackerDeliveryEtaLabel') : t('trackerEtaLabel');
             setText('trackerBillLine', `${t('totalBillLabel')} ${trackerState.billInfo}`);
             trackerStages().forEach(st => {
                 const span = document.querySelector('#trackStep-' + st + ' span');
@@ -3830,7 +3927,7 @@
             let saved = null;
             try { saved = JSON.parse(localStorage.getItem(ACTIVE_ORDER_KEY) || 'null'); } catch (e) { saved = null; }
             if (!saved || !saved.orderId) return;
-            displayLiveTrackerScreen(saved.billInfo || '', saved.orderId, false, saved.mode, saved.placedAt, saved.confirmedAt);
+            displayLiveTrackerScreen(saved.billInfo || '', saved.orderId, false, saved.mode, saved.placedAt, saved.confirmedAt, saved.dispatchedAt);
         }
 
         // Apply the saved language on load (no cycling) and show the CURRENT
