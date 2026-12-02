@@ -264,7 +264,8 @@ function mayuraAnswer_(data) {
     // Only the status number is returned — never the key or the body.
     var httpCode = 0;
     try { httpCode = res.getResponseCode(); } catch (e) { httpCode = 0; }
-    if (httpCode !== 200) return { ok: false, error: 'gemini_http_' + httpCode };
+    // 0 = code unavailable: fall through and judge by the body, as before.
+    if (httpCode !== 0 && httpCode !== 200) return { ok: false, error: 'gemini_http_' + httpCode };
     var out = {};
     try { out = JSON.parse(res.getContentText() || '{}'); } catch (e) { return { ok: false, error: 'gemini_bad_response' }; }
     var text = '';
@@ -276,7 +277,12 @@ function mayuraAnswer_(data) {
     if (text.length > 600) text = text.slice(0, 600);
     return { ok: true, answer: text, source: 'ai' };
   } catch (err) {
-    return { ok: false, error: 'ai_unavailable' };
+    // 2 Dec 2026 diagnostic: report the transport error text so a failed
+    // fetch can be told apart from a Gemini error. It never contains the
+    // API key — the key travels only in a header, never in the URL.
+    var msg = '';
+    try { msg = String((err && err.message) || err || ''); } catch (e) { msg = ''; }
+    return { ok: false, error: 'fetch_throw:' + msg.slice(0, 120) };
   }
 }
 
