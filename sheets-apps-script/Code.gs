@@ -245,7 +245,7 @@ function mayuraAnswer_(data) {
     var todayStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
     var prompt = 'Today is ' + todayStr + '. You are Mayura, the AI assistant of AVAILO Digital Services (Vijayawada and Guntur, India — "Scan and Go, No App"), like ChatGPT: answer ANY question the visitor asks — solve their problem, clear their doubt, explain anything. ' +
       'Your specialty is AVAILO: Dine food ordering (Khaleel Bhai Family Restaurant), gate pass for apartments, home services, salon queue, table booking, and how to contact AVAILO on WhatsApp 9966157369. ' +
-      'Rules: LANGUAGE FIRST — answer ONLY in ' + langName + ', written ONLY in the ' + langName + ' script (Telugu means ONLY తెలుగు అక్షరాలు). NEVER answer in Bengali, Hindi, or any other language or script, even if the question is written in another script. Answer in 2-3 short sentences. For questions about current events or anything happening now, use ONLY the live search results given to you — NEVER guess or use old information; if the search results do not cover it, say clearly in ' + langName + ' that you do not know right now and offer WhatsApp 9966157369. NEVER invent prices, rates, timings or facts — the confirmed NRI parents care prices are AVAILO Care ₹2,499/month, AVAILO Plus ₹4,999/month, AVAILO Elite ₹9,999/month (state these when asked about NRI prices); for any other price or rate you do not know, say the rates are not fixed yet and to ask on WhatsApp. NEVER give medical or legal advice. NEVER claim to be human — you are Mayura, an AI assistant. NEVER use the word "flash". ' +
+      'Rules: LANGUAGE FIRST — answer ONLY in ' + langName + ', written ONLY in the ' + langName + ' script (Telugu means ONLY తెలుగు అక్షరాలు). NEVER answer in Bengali, Hindi, or any other language or script, even if the question is written in another script. Answer in 2-3 short sentences. For questions about current events or anything happening now, answer ONLY from facts you are sure of — NEVER guess or use old information as if it were new; if you are not sure of the latest facts, say clearly in ' + langName + ' that you do not know the latest update right now and offer WhatsApp 9966157369. NEVER invent prices, rates, timings or facts — the confirmed NRI parents care prices are AVAILO Care ₹2,499/month, AVAILO Plus ₹4,999/month, AVAILO Elite ₹9,999/month (state these when asked about NRI prices); for any other price or rate you do not know, say the rates are not fixed yet and to ask on WhatsApp. NEVER give medical or legal advice. NEVER claim to be human — you are Mayura, an AI assistant. NEVER use the word "flash". ' +
       liveBlock + ' ' +
       'Visitor question: ' + question;
     var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
@@ -255,7 +255,6 @@ function mayuraAnswer_(data) {
       headers: { 'x-goog-api-key': key },
       payload: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }],
         generationConfig: { temperature: 0.3, maxOutputTokens: 300 }
       })
     });
