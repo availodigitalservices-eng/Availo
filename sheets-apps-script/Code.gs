@@ -258,7 +258,15 @@ function mayuraAnswer_(data) {
         generationConfig: { temperature: 0.3, maxOutputTokens: 300 }
       })
     });
-    var out = JSON.parse(res.getContentText() || '{}');
+    // 2 Dec 2026 diagnostic: surface the real Gemini HTTP status so a
+    // bad key (401/403), quota (429), overload (503) or dead model (404)
+    // can be told apart instead of every failure looking the same.
+    // Only the status number is returned — never the key or the body.
+    var httpCode = 0;
+    try { httpCode = res.getResponseCode(); } catch (e) { httpCode = 0; }
+    if (httpCode !== 200) return { ok: false, error: 'gemini_http_' + httpCode };
+    var out = {};
+    try { out = JSON.parse(res.getContentText() || '{}'); } catch (e) { return { ok: false, error: 'gemini_bad_response' }; }
     var text = '';
     var cands = out.candidates || [];
     if (cands.length && cands[0].content && cands[0].content.parts) {
