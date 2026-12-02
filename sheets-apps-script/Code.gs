@@ -39,6 +39,12 @@
 // ok:true — Meta must never see a crash (it retries failed
 // deliveries). Re-deploy the SAME way (new version, same deployment,
 // same /exec URL).
+// v14 (2 Dec 2026): optional FREE live news — Google News RSS, see
+// fetchNewsHeadlines_ / isNewsQuestion_ below. The search is OPTIONAL
+// only: it runs only for news questions, any failure returns [] and
+// the answer proceeds exactly as V13 did (V12's mistake — a live
+// search that blocked every answer — must never recur). Re-deploy the
+// SAME way (new version, same deployment, same /exec URL).
 
 // Read token for doGet — keep this ONLY here and in admin.html, never in
 // the public site JS (availo-db.js, index.html, ...).
@@ -190,6 +196,77 @@ function jsonOut(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+// v14 (2 Dec 2026): optional FREE live news — Google News RSS.
+// Verified 2 Dec 2026: the RSS feed answers only with a browser
+// User-Agent (without one Google blocks "automated queries"); the
+// Telugu feed (hl=te-IN) is empty, so English headlines are fetched
+// and Gemini answers about them in the visitor's language. The fetch
+// is OPTIONAL — any failure, non-200, or empty feed returns [] and
+// the answer proceeds without news, exactly as V13 did. UrlFetchApp
+// has no timeout option; the site's 5 s proxy abort still bounds the
+// whole call, so a slow feed can only cost the news, never the answer.
+// Google News RSS terms say "personal, non-commercial use" — Mayura
+// is the owner's own assistant, so this use fits.
+// Trigger words are NEWS words only — bare time words (ఈరోజు,
+// ఇవాళ, నేడు, today) are deliberately NOT here: they appear in
+// hotel questions too ('ఈరోజు స్పెషల్ ఏంటి?'), and fetching news
+// for those would waste the 5 s proxy budget and break the
+// dine-special-popular prompt tests. A news question always carries
+// a news word (వార్త, జరిగింది, ఏమైంది, latest, …).
+var NEWS_WORDS = ['వార్త', 'వార్తలు', 'news', 'జరిగింది', 'జరిగిన', 'జరుగుతోంది', 'latest', 'తాజా', 'headlines', 'ఏమైంది'];
+var NEWS_TOPICS = [
+  ['ఆంధ్రప్రదేశ్', 'Andhra Pradesh'],
+  ['ఆంధ్ర', 'Andhra Pradesh'],
+  ['తెలంగాణ', 'Telangana'],
+  ['విజయవాడ', 'Vijayawada'],
+  ['గుంటూరు', 'Guntur'],
+  ['హైదరాబాద్', 'Hyderabad'],
+  ['భారతదేశం', 'India'],
+  ['ఇండియా', 'India'],
+  ['భారత్', 'India'],
+  ['క్రికెట్', 'cricket'],
+  ['సినిమా', 'cinema'],
+  ['టాలీవుడ్', 'Tollywood'],
+  ['బాలీవుడ్', 'Bollywood'],
+  ['రాజకీయ', 'politics'],
+  ['వాతావరణ', 'weather'],
+  ['బంగారం', 'gold price'],
+  ['పెట్రోల్', 'petrol price']
+];
+function isNewsQuestion_(q) {
+  var t = String(q || '').toLowerCase();
+  for (var i = 0; i < NEWS_WORDS.length; i++) {
+    if (t.indexOf(NEWS_WORDS[i].toLowerCase()) !== -1) return true;
+  }
+  return false;
+}
+function newsQueryFromQuestion_(q) {
+  var s = String(q || '');
+  for (var i = 0; i < NEWS_TOPICS.length; i++) {
+    if (s.indexOf(NEWS_TOPICS[i][0]) !== -1) return NEWS_TOPICS[i][1];
+  }
+  return 'India';
+}
+function fetchNewsHeadlines_(query) {
+  try {
+    var url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(query) + '&hl=en-IN&gl=IN&ceid=IN:en';
+    var res = UrlFetchApp.fetch(url, {
+      muteHttpExceptions: true,
+      headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' }
+    });
+    if (!res || res.getResponseCode() !== 200) return [];
+    var xml = res.getContentText() || '';
+    var items = [];
+    var re = /<item>([\s\S]*?)<\/item>/g, m;
+    while ((m = re.exec(xml)) && items.length < 5) {
+      var t = /<title>([\s\S]*?)<\/title>/.exec(m[1]);
+      var d = /<pubDate>([\s\S]*?)<\/pubDate>/.exec(m[1]);
+      if (t) items.push({ title: t[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim(), date: d ? d[1].replace(/^[A-Za-z]+,\s*/, '') : '' });
+    }
+    return items;
+  } catch (e) { return []; }
+}
+
 // v6 (24 Nov 2026): conversational Mayura — free tier. Model switched
 // 25 Nov 2026 from gemini-3.8-flash to gemini-3.5-flash-lite: 3.8-flash
 // has returned overloaded (503 / ai_unavailable) on every check since
@@ -242,11 +319,28 @@ function mayuraAnswer_(data) {
       liveLines.push('Live hotel data for today could not be checked — if asked about today\'s special or the most-ordered dish, say it could not be checked right now and offer WhatsApp 9966157369.');
     }
     var liveBlock = 'Live hotel data (use ONLY this for today\'s special and the most-ordered dish; if it says none / no orders / could not be checked, say so in the visitor\'s language — never invent a dish, a count, or a price): ' + liveLines.join(' ');
+    // v14 (2 Dec 2026): optional free live news — only for news
+    // questions, and only as extra context in the prompt. A failed or
+    // empty fetch changes nothing: the answer proceeds exactly as V13
+    // did, and the prompt's own rule (say you do not know the latest
+    // update) still applies when the headlines do not cover it.
+    var newsBlock = '';
+    if (isNewsQuestion_(question)) {
+      var headlines = fetchNewsHeadlines_(newsQueryFromQuestion_(question));
+      if (headlines.length) {
+        var newsLines = [];
+        for (var n = 0; n < headlines.length; n++) {
+          newsLines.push((n + 1) + '. ' + headlines[n].title + (headlines[n].date ? ' (' + headlines[n].date + ')' : ''));
+        }
+        newsBlock = 'LIVE NEWS headlines from Google News today (use ONLY these for today\'s news — they are in English, answer about them in ' + langName + '; if they do not cover the question, say clearly in ' + langName + ' that you do not know the latest update right now and offer WhatsApp 9966157369): ' + newsLines.join(' | ');
+      }
+    }
     var todayStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
     var prompt = 'Today is ' + todayStr + '. You are Mayura, the AI assistant of AVAILO Digital Services (Vijayawada and Guntur, India — "Scan and Go, No App"), like ChatGPT: answer ANY question the visitor asks — solve their problem, clear their doubt, explain anything. ' +
       'Your specialty is AVAILO: Dine food ordering (Khaleel Bhai Family Restaurant), gate pass for apartments, home services, salon queue, table booking, and how to contact AVAILO on WhatsApp 9966157369. ' +
       'Rules: LANGUAGE FIRST — answer ONLY in ' + langName + ', written ONLY in the ' + langName + ' script (Telugu means ONLY తెలుగు అక్షరాలు). NEVER answer in Bengali, Hindi, or any other language or script, even if the question is written in another script. Answer in 2-3 short sentences. For questions about current events or anything happening now, answer ONLY from facts you are sure of — NEVER guess or use old information as if it were new; if you are not sure of the latest facts, say clearly in ' + langName + ' that you do not know the latest update right now and offer WhatsApp 9966157369. NEVER invent prices, rates, timings or facts — the confirmed NRI parents care prices are AVAILO Care ₹2,499/month, AVAILO Plus ₹4,999/month, AVAILO Elite ₹9,999/month (state these when asked about NRI prices); for any other price or rate you do not know, say the rates are not fixed yet and to ask on WhatsApp. NEVER give medical or legal advice. NEVER claim to be human — you are Mayura, an AI assistant. NEVER use the word "flash". ' +
       liveBlock + ' ' +
+      (newsBlock ? newsBlock + ' ' : '') +
       'Visitor question: ' + question;
     var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
       method: 'post',

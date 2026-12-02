@@ -261,9 +261,11 @@ test('AI returns no_key: canned dine answer for a menu question', async () => {
     } finally { window.close(); }
 });
 
-// --- (A4) Off-topic → polite decline, nothing opens -------------------------
+// --- (A4) Off-topic while offline → honest live-unavailable, nothing opens --
+// (2 Dec 2026: Mayura now answers ANY question via live AI, like ChatGPT —
+// the canned fallback can only say the live answer is not coming right now.)
 
-test('off-topic question: polite decline, no WhatsApp opened', async () => {
+test('off-topic question while offline: live answer unavailable, no WhatsApp opened', async () => {
     const { window, document, opened, spoken } = loadPage({
         voices: TE_MALE,
         fetchImpl: async () => { throw new Error('offline'); },
@@ -272,7 +274,7 @@ test('off-topic question: polite decline, no WhatsApp opened', async () => {
         await window.mayuraAsk('క్రికెట్ స్కోర్ ఎంత?');
         await sleep(900);
         const text = document.getElementById('mayuraPanelText').textContent;
-        assert.ok(/AVAILO సర్వీసుల గురించి మాత్రమే/.test(text), 'decline text: ' + text);
+        assert.ok(/లైవ్ సమాధానం ఇప్పుడు రావడం లేదు/.test(text), 'offline text: ' + text);
         assert.ok(/9966157369/.test(text), 'decline offers WhatsApp');
         assert.equal(opened.length, 0, 'decline must not open WhatsApp by itself');
         assert.equal(spoken.length, 1);
@@ -481,6 +483,17 @@ function loadCodeGs(opts) {
             fetch: (url, req) => {
                 fetchCalls.push({ url, req });
                 if (opts.fetchThrows) throw new Error('network down');
+                // V14 (2 Dec 2026): the Google News RSS fetch gets its
+                // own stubbed response (newsXml / newsHttpCode /
+                // newsFails); the Gemini mock below answers only the
+                // Gemini URL.
+                if (url.indexOf('news.google.com') !== -1) {
+                    if (opts.newsFails) throw new Error('news fetch failed');
+                    return {
+                        getContentText: () => (opts.newsXml || ''),
+                        getResponseCode: () => (typeof opts.newsHttpCode === 'number' ? opts.newsHttpCode : 200),
+                    };
+                }
                 return {
                     getContentText: () => JSON.stringify(opts.gemini || {}),
                     getResponseCode: () => (opts.httpCode || 200),
@@ -576,6 +589,134 @@ test('server: UrlFetchApp failure reports the transport error', async () => {
     assert.ok(r.error.indexOf('fetch_throw:') === 0, 'error names the transport failure, got: ' + r.error);
     assert.ok(r.error.indexOf('network down') !== -1, 'error carries the transport message, got: ' + r.error);
     assert.ok(r.error.indexOf('TEST_KEY_123') === -1, 'error never carries the key');
+});
+
+// --- V14 (2 Dec 2026): optional FREE live news via Google News RSS ---
+// The search runs only for news questions, any failure returns [] and
+// the answer proceeds exactly as V13 did — a failed search must NEVER
+// block the answer (V12's mistake). Headlines are English (the Telugu
+// feed is empty); Gemini answers about them in the visitor's language.
+
+const NEWS_XML = '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<rss version="2.0"><channel>' +
+    '<item><title>Google to set up AI hub in Andhra Pradesh, invest $15 billion</title><pubDate>Wed, 02 Dec 2026 08:00:00 GMT</pubDate></item>' +
+    '<item><title>Andhra Pradesh cabinet approves new industrial policy</title><pubDate>Tue, 01 Dec 2026 18:30:00 GMT</pubDate></item>' +
+    '</channel></rss>';
+
+test('server V14: news question fetches Google News RSS first, then Gemini with the headlines in the prompt', async () => {
+    const { sandbox, fetchCalls } = loadCodeGs({
+        key: 'TEST_KEY_123',
+        gemini: { candidates: [{ content: { parts: [{ text: 'ఈరోజు గూగుల్ ఆంధ్రప్రదేశ్‌లో AI హబ్ ప్రకటించింది.' }] } }] },
+        newsXml: NEWS_XML,
+    });
+    const r = doPostJson(sandbox, { form: 'Mayura', question: 'ఈరోజు ఆంధ్రప్రదేశ్‌లో ఏం జరిగింది?', lang: 'te' });
+    assert.equal(r.ok, true, 'answer still comes through: ' + JSON.stringify(r));
+    assert.equal(r.answer, 'ఈరోజు గూగుల్ ఆంధ్రప్రదేశ్‌లో AI హబ్ ప్రకటించింది.');
+    assert.equal(fetchCalls.length, 2, 'news fetch + Gemini call, got: ' + fetchCalls.map(c => c.url).join(' | '));
+    assert.ok(fetchCalls[0].url.indexOf('news.google.com/rss/search?q=Andhra%20Pradesh') !== -1, 'news query is the mapped English topic: ' + fetchCalls[0].url);
+    assert.ok(fetchCalls[0].url.indexOf('hl=en-IN') !== -1, 'English feed (Telugu feed is empty): ' + fetchCalls[0].url);
+    assert.ok(fetchCalls[0].req.headers['User-Agent'] && /Mozilla\/5\.0/.test(fetchCalls[0].req.headers['User-Agent']), 'browser User-Agent required, else Google blocks automated queries');
+    assert.equal(fetchCalls[1].url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
+    const payload = JSON.parse(fetchCalls[1].req.payload);
+    const prompt = payload.contents[0].parts[0].text;
+    assert.ok(/LIVE NEWS headlines from Google News today/.test(prompt), 'prompt carries the LIVE NEWS block');
+    assert.ok(/Google to set up AI hub in Andhra Pradesh/.test(prompt), 'headline reaches Gemini: ' + prompt.slice(0, 400));
+    assert.ok(/Andhra Pradesh cabinet approves/.test(prompt), 'second headline too');
+    assert.ok(!/TEST_KEY_123/.test(fetchCalls[0].url), 'key never in the news URL');
+});
+
+test('server V14: a general question never touches Google News', async () => {
+    const { sandbox, fetchCalls } = loadCodeGs({
+        key: 'TEST_KEY_123',
+        gemini: { candidates: [{ content: { parts: [{ text: 'భారతదేశ రాజధాని న్యూఢిల్లీ.' }] } }] },
+        newsXml: NEWS_XML,
+    });
+    const r = doPostJson(sandbox, { form: 'Mayura', question: 'భారతదేశ రాజధాని ఏది?', lang: 'te' });
+    assert.equal(r.ok, true);
+    assert.equal(fetchCalls.length, 1, 'only the Gemini call, got: ' + fetchCalls.map(c => c.url).join(' | '));
+    assert.ok(fetchCalls[0].url.indexOf('generativelanguage.googleapis.com') !== -1, 'Gemini only');
+    const prompt = JSON.parse(fetchCalls[0].req.payload).contents[0].parts[0].text;
+    assert.ok(!/LIVE NEWS/.test(prompt), 'no news block for a general question');
+});
+
+test('server V14: a hotel question with ఈరోజు is NOT a news question (no wasted RSS fetch)', async () => {
+    const { sandbox, fetchCalls } = loadCodeGs({
+        key: 'TEST_KEY_123',
+        gemini: { candidates: [{ content: { parts: [{ text: 'స్పెషల్ బిర్యానీ.' }] } }] },
+        newsXml: NEWS_XML,
+    });
+    // 'ఈరోజు స్పెషల్ ఏంటి?' carries a bare time word but no news
+    // word — it is answered from the live hotel data, never from news.
+    const r = doPostJson(sandbox, {
+        form: 'Mayura', question: 'ఈరోజు స్పెషల్ ఏంటి?', lang: 'te',
+        live: { fetched: true, special: { dish: 'చికెన్ దమ్ బిర్యానీ', note: '' }, popular: [] },
+    });
+    assert.equal(r.ok, true);
+    assert.equal(fetchCalls.length, 1, 'only the Gemini call — no news fetch for a hotel question, got: ' + fetchCalls.map(c => c.url).join(' | '));
+    const prompt = JSON.parse(fetchCalls[0].req.payload).contents[0].parts[0].text;
+    assert.ok(prompt.includes("Today's special: చికెన్ దమ్ బిర్యానీ"), 'special still in prompt');
+    assert.ok(!/LIVE NEWS/.test(prompt), 'no news block for a hotel question');
+});
+
+test('server V14: news fetch failure never blocks the answer (V12 must not recur)', async () => {
+    const { sandbox, fetchCalls } = loadCodeGs({
+        key: 'TEST_KEY_123',
+        gemini: { candidates: [{ content: { parts: [{ text: 'తాజా సమాచారం ఇప్పుడు తెలియదు.' }] } }] },
+        newsFails: true,
+    });
+    const r = doPostJson(sandbox, { form: 'Mayura', question: 'ఈరోజు ఆంధ్రప్రదేశ్‌లో ఏం జరిగింది?', lang: 'te' });
+    assert.equal(r.ok, true, 'answer comes through despite the failed news fetch: ' + JSON.stringify(r));
+    assert.equal(r.answer, 'తాజా సమాచారం ఇప్పుడు తెలియదు.');
+    assert.equal(fetchCalls.length, 2, 'news attempt + Gemini call');
+    const prompt = JSON.parse(fetchCalls[1].req.payload).contents[0].parts[0].text;
+    assert.ok(!/LIVE NEWS/.test(prompt), 'no news block when the fetch failed');
+});
+
+test('server V14: news fetch non-200 is treated as no news, answer still comes', async () => {
+    const { sandbox, fetchCalls } = loadCodeGs({
+        key: 'TEST_KEY_123',
+        gemini: { candidates: [{ content: { parts: [{ text: 'తాజా సమాచారం ఇప్పుడు తెలియదు.' }] } }] },
+        newsXml: NEWS_XML,
+        newsHttpCode: 403,
+    });
+    const r = doPostJson(sandbox, { form: 'Mayura', question: 'ఈరోజు వార్తలు చెప్పు', lang: 'te' });
+    assert.equal(r.ok, true);
+    assert.equal(fetchCalls.length, 2, 'news attempt + Gemini call');
+    const prompt = JSON.parse(fetchCalls[1].req.payload).contents[0].parts[0].text;
+    assert.ok(!/LIVE NEWS/.test(prompt), 'no news block on a blocked feed');
+});
+
+test('server V14: isNewsQuestion_ and newsQueryFromQuestion_ mapping', async () => {
+    const { sandbox } = loadCodeGs({ key: 'TEST_KEY_123', gemini: {} });
+    assert.equal(sandbox.isNewsQuestion_('ఈరోజు ఆంధ్రప్రదేశ్‌లో ఏం జరిగింది?'), true);
+    assert.equal(sandbox.isNewsQuestion_('ఇవాళ వార్తలు చెప్పు'), true);
+    assert.equal(sandbox.isNewsQuestion_("What's the news today?"), true);
+    assert.equal(sandbox.isNewsQuestion_('ఈరోజు తాజా వార్త ఏంటి?'), true);
+    assert.equal(sandbox.isNewsQuestion_('భారతదేశ రాజధాని ఏది?'), false);
+    assert.equal(sandbox.isNewsQuestion_('గేట్ పాస్ ఎలా తీసుకోవాలి?'), false);
+    assert.equal(sandbox.isNewsQuestion_('మెనూలో ఏమేమి ఉన్నాయి?'), false);
+    // Bare time words alone are NOT news: 'ఈరోజు స్పెషల్ ఏంటి?' is a
+    // hotel question (regression: it broke dine-special-popular).
+    assert.equal(sandbox.isNewsQuestion_('ఈరోజు స్పెషల్ ఏంటి?'), false);
+    assert.equal(sandbox.isNewsQuestion_('ఇవాళ మెనూ ఏంటి?'), false);
+    assert.equal(sandbox.newsQueryFromQuestion_('ఈరోజు ఆంధ్రప్రదేశ్‌లో ఏం జరిగింది?'), 'Andhra Pradesh');
+    assert.equal(sandbox.newsQueryFromQuestion_('ఇవాళ తెలంగాణ వార్తలు'), 'Telangana');
+    assert.equal(sandbox.newsQueryFromQuestion_('ఈరోజు విజయవాడలో ఏం జరిగింది?'), 'Vijayawada');
+    assert.equal(sandbox.newsQueryFromQuestion_('ఈరోజు వార్తలు చెప్పు'), 'India');
+    assert.equal(sandbox.newsQueryFromQuestion_(''), 'India');
+});
+
+test('server V14: fetchNewsHeadlines_ parses RSS items and returns [] on empty feed', async () => {
+    const { sandbox } = loadCodeGs({ key: 'TEST_KEY_123', gemini: {}, newsXml: NEWS_XML });
+    const items = sandbox.fetchNewsHeadlines_('Andhra Pradesh');
+    assert.equal(items.length, 2, 'two items parsed');
+    assert.equal(items[0].title, 'Google to set up AI hub in Andhra Pradesh, invest $15 billion');
+    assert.equal(items[0].date, '02 Dec 2026 08:00:00 GMT', 'weekday stripped from pubDate: ' + items[0].date);
+    assert.equal(items[1].title, 'Andhra Pradesh cabinet approves new industrial policy');
+    const empty = loadCodeGs({ key: 'TEST_KEY_123', gemini: {}, newsXml: '' });
+    // NOTE: no deepEqual — arrays built inside the vm realm have a
+    // different prototype, so strict deep equality fails on them.
+    assert.equal(empty.sandbox.fetchNewsHeadlines_('India').length, 0, 'empty feed returns []');
 });
 
 test('server: Code.gs holds no hardcoded API key anywhere', async () => {
