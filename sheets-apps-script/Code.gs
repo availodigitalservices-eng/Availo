@@ -27,6 +27,18 @@
 // 'no_key' } and the site falls back to its canned answers. Nothing is
 // written to any Sheet for Mayura questions. Re-deploy the SAME way
 // (new version, same deployment, same /exec URL) — this also activates B1.
+// v7 (26 Nov 2026): Mayura on WhatsApp — Meta WhatsApp Cloud API
+// webhook, same web app, same /exec URL. Meta verifies with a GET
+// (?hub.mode=subscribe&hub.verify_token=<WHATSAPP_VERIFY_TOKEN>&
+// hub.challenge=<n>) and delivers customer messages as POST JSON with
+// `entry`. Three Script Properties (never hardcoded anywhere):
+// WHATSAPP_VERIFY_TOKEN, WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID.
+// A text message is answered by the same mayuraAnswer_() used on the
+// site and the reply is sent back through the Cloud API. Statuses,
+// reactions and media are ignored silently. Any failure still returns
+// ok:true — Meta must never see a crash (it retries failed
+// deliveries). Re-deploy the SAME way (new version, same deployment,
+// same /exec URL).
 
 // Read token for doGet — keep this ONLY here and in admin.html, never in
 // the public site JS (availo-db.js, index.html, ...).
@@ -66,6 +78,19 @@ var FIELDS = {
 // 'unauthorized' } and NO rows (B1, 23 Nov 2026).
 function doGet(e) {
   try {
+    // v7 (26 Nov 2026): WhatsApp webhook verification — Meta calls this
+    // GET with hub.mode=subscribe, hub.verify_token and hub.challenge.
+    // Checked BEFORE the READ_TOKEN gate (Meta sends no token). A
+    // wrong or missing verify token falls through to the existing
+    // token-gated behaviour below.
+    var params = (e && e.parameter) || {};
+    if (params['hub.mode'] === 'subscribe') {
+      var verifyToken = PropertiesService.getScriptProperties().getProperty('WHATSAPP_VERIFY_TOKEN');
+      if (verifyToken && params['hub.verify_token'] === verifyToken && params['hub.challenge']) {
+        return ContentService.createTextOutput(params['hub.challenge'])
+          .setMimeType(ContentService.MimeType.TEXT);
+      }
+    }
     var token = (e && e.parameter && e.parameter.token) || '';
     if (token !== READ_TOKEN) {
       return jsonOut({ ok: false, error: 'unauthorized' });
@@ -98,6 +123,13 @@ function doGet(e) {
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents || '{}');
+    // v7 (26 Nov 2026): WhatsApp Cloud API webhook — a POST whose JSON
+    // body has `entry` is a Meta delivery, not a site form submission.
+    // It is answered (or ignored) by handleWhatsApp_ and never touches
+    // a Sheet. Everything else flows through the form path below.
+    if (data && Array.isArray(data.entry)) {
+      return jsonOut(handleWhatsApp_(data));
+    }
     var form = data.form;
     // v6 (24 Nov 2026): conversational Mayura — answered by Gemini, no
     // Sheet write. Kept BEFORE the SHEETS check (Mayura is not a tab).
@@ -158,9 +190,12 @@ function jsonOut(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// v6 (24 Nov 2026): conversational Mayura — free tier (Gemini 3.8 Flash;
-// gemini-2.5-flash is RETIRED — the API returns 404 for it, verified
-// 24 Nov 2026; the API itself recommends gemini-3.8-flash).
+// v6 (24 Nov 2026): conversational Mayura — free tier. Model switched
+// 25 Nov 2026 from gemini-3.8-flash to gemini-3.5-flash-lite: 3.8-flash
+// has returned overloaded (503 / ai_unavailable) on every check since
+// 24 Nov 15:36 IST; 3.5-flash-lite is the free-tier lite model Google
+// names for new projects, a different capacity pool. (gemini-2.5-flash
+// is RETIRED — the API returns 404 for it, verified 24 Nov 2026.)
 // The visitor's question is sent to Gemini with a guardrail system
 // prompt (AVAILO topics only, never invent prices, never medical/legal
 // advice, never claim to be human, answer in the visitor's language,
@@ -181,12 +216,39 @@ function mayuraAnswer_(data) {
     var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
     if (!key) return { ok: false, error: 'no_key' };
     var langName = lang === 'hi' ? 'Hindi' : lang === 'en' ? 'English' : 'Telugu';
+    // Live hotel data (25 Nov 2026): the client sends today's special
+    // and the most-ordered dishes ONLY when the question is about them
+    // (read live from the RTDB on the client). Validate everything —
+    // a missing or failed read means "could not be checked", never a
+    // guessed dish or count.
+    var live = (data && data.live) || {};
+    var liveLines = [];
+    if (live && live.fetched === true) {
+      if (live.special && typeof live.special.dish === 'string' && live.special.dish.trim()) {
+        liveLines.push('Today\'s special: ' + live.special.dish.trim().slice(0, 100) +
+          ((typeof live.special.note === 'string' && live.special.note.trim()) ? ' (' + live.special.note.trim().slice(0, 140) + ')' : ''));
+      } else {
+        liveLines.push('Today\'s special: none set today.');
+      }
+      var pop = Array.isArray(live.popular) ? live.popular : [];
+      var popNames = [];
+      for (var i = 0; i < pop.length && i < 3; i++) {
+        if (pop[i] && typeof pop[i].name === 'string' && pop[i].name.trim() && isFinite(Number(pop[i].qty))) {
+          popNames.push(pop[i].name.trim().slice(0, 80) + ' (' + Math.max(0, Math.floor(Number(pop[i].qty))) + ' plates)');
+        }
+      }
+      liveLines.push(popNames.length ? 'Most ordered today: ' + popNames.join(', ') + '.' : 'Most ordered today: no orders yet today.');
+    } else {
+      liveLines.push('Live hotel data for today could not be checked — if asked about today\'s special or the most-ordered dish, say it could not be checked right now and offer WhatsApp 9966157369.');
+    }
+    var liveBlock = 'Live hotel data (use ONLY this for today\'s special and the most-ordered dish; if it says none / no orders / could not be checked, say so in the visitor\'s language — never invent a dish, a count, or a price): ' + liveLines.join(' ');
     var prompt = 'You are Mayura, the voice assistant of AVAILO Digital Services (Vijayawada and Guntur, India — "Scan and Go, No App"). ' +
       'Answer ONLY about AVAILO: Dine food ordering (Khaleel Bhai Family Restaurant), gate pass for apartments, home services, salon queue, table booking, and how to contact AVAILO on WhatsApp 9966157369. ' +
-      'Rules: answer in ' + langName + ', in 2-3 short sentences. NEVER invent prices, rates, timings or facts — if a price or rate is asked and you do not know it, say the rates are not fixed yet and to ask on WhatsApp. NEVER give medical or legal advice. NEVER claim to be human — you are Mayura, an AI assistant. NEVER use the word "flash". ' +
+      'Rules: answer in ' + langName + ', in 2-3 short sentences. NEVER invent prices, rates, timings or facts — the confirmed NRI parents care prices are AVAILO Care ₹2,499/month, AVAILO Plus ₹4,999/month, AVAILO Elite ₹9,999/month (state these when asked about NRI prices); for any other price or rate you do not know, say the rates are not fixed yet and to ask on WhatsApp. NEVER give medical or legal advice. NEVER claim to be human — you are Mayura, an AI assistant. NEVER use the word "flash". ' +
       'If the question is NOT about AVAILO, politely decline in ' + langName + ' and offer WhatsApp 9966157369. ' +
+      liveBlock + ' ' +
       'Visitor question: ' + question;
-    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
+    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
       method: 'post',
       contentType: 'application/json',
       muteHttpExceptions: true,
@@ -241,4 +303,77 @@ function saveGatePhoto_(data) {
   } catch (err) {
     return '';
   }
+}
+
+// v7 (26 Nov 2026): Mayura on WhatsApp — Meta WhatsApp Cloud API
+// webhook handler. Same mayuraAnswer_() as the site (Telugu unless the
+// text is clearly English — ASCII-only text is treated as English).
+// The reply goes back through the Cloud API. Statuses, reactions and
+// media carry no text message and are ignored silently. The webhook
+// NEVER throws: any failure (missing Script Properties, Gemini down,
+// send failure) still returns { ok: true } so Meta does not retry the
+// delivery. Nothing is ever written to a Sheet here. The three
+// WhatsApp values come ONLY from Script Properties — never hardcoded:
+//   WHATSAPP_VERIFY_TOKEN — checked by doGet at verification.
+//   WHATSAPP_TOKEN — the permanent Cloud API access token (Bearer).
+//   WHATSAPP_PHONE_NUMBER_ID — the sender phone-number ID.
+// Set them in the Apps Script editor (Project Settings > Script
+// Properties) once Meta gives them; until then the handler logs and
+// ignores messages.
+function handleWhatsApp_(data) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var token = props.getProperty('WHATSAPP_TOKEN');
+    var phoneId = props.getProperty('WHATSAPP_PHONE_NUMBER_ID');
+    if (!token || !phoneId) {
+      waLog_('WhatsApp webhook: WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID not set; message ignored.');
+      return { ok: true };
+    }
+    var change = (((data.entry || [])[0] || {}).changes || [])[0] || {};
+    var value = change.value || {};
+    var messages = value.messages || [];
+    if (!messages.length) return { ok: true }; // status update, no message
+    var msg = messages[0];
+    if (!msg || msg.type !== 'text' || !msg.text || !msg.text.body) {
+      return { ok: true }; // media / reaction / sticker — ignored
+    }
+    var from = String(msg.from || '');
+    var text = String(msg.text.body || '').trim();
+    if (!from || !text) return { ok: true };
+    var lang = /[^\x00-\x7F]/.test(text) ? 'te' : 'en';
+    var res = mayuraAnswer_({ question: text, lang: lang });
+    var answer = (res && res.ok && res.answer)
+      ? res.answer
+      : (lang === 'en'
+        ? 'Sorry, I could not answer that right now. Please try again in a little while.'
+        : 'క్షమించండి, ఇప్పుడు సమాధానం చెప్పలేకపోతున్నాను. కొద్దిసేపటి తర్వాత మళ్ళీ అడగండి.');
+    sendWhatsAppText_(token, phoneId, from, answer);
+    return { ok: true };
+  } catch (err) {
+    waLog_('WhatsApp webhook error: ' + String(err));
+    return { ok: true };
+  }
+}
+
+function sendWhatsAppText_(token, phoneId, to, body) {
+  UrlFetchApp.fetch('https://graph.facebook.com/v21.0/' + phoneId + '/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token },
+    payload: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: to,
+      type: 'text',
+      text: { body: body, preview_url: false }
+    })
+  });
+}
+
+// Logging must never break the webhook: Logger may not exist in every
+// runtime, so it is guarded.
+function waLog_(msg) {
+  try {
+    if (typeof Logger !== 'undefined' && Logger && Logger.log) Logger.log(msg);
+  } catch (err) { /* ignore — logging is best-effort only */ }
 }
