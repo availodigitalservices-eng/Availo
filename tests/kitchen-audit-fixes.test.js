@@ -131,6 +131,7 @@ function loadKitchen(opts) {
     const { html, script } = inlineScript(KITCHEN_HTML);
     const spoken = [];
     const beeps = [];
+    const intervals = [];
     const fb = (opts && opts.firebase) || null;
     const confirmResult = (opts && 'confirmResult' in opts) ? opts.confirmResult : true;
     const dom = new JSDOM(html, {
@@ -167,10 +168,16 @@ function loadKitchen(opts) {
             };
             window.confirm = () => confirmResult;
             window.alert = () => {};
+            // Capture timers instead of running them: tests fire the
+            // captured callback by hand to simulate time passing. The
+            // 30 s heartbeat is captured too — filter by delay (15000)
+            // to find the repeat buzzer.
+            window.setInterval = (cb, ms) => { const id = intervals.length + 1; intervals.push({ id, cb, ms }); return id; };
+            window.clearInterval = (id) => { const i = intervals.findIndex(x => x.id === id); if (i >= 0) intervals.splice(i, 1); };
         },
     });
     dom.window.eval(script);
-    return { window: dom.window, document: dom.window.document, spoken, beeps };
+    return { window: dom.window, document: dom.window.document, spoken, beeps, intervals };
 }
 
 // Turn sound on the way staff do (tap "సౌండ్ ఆన్") and discard the test
@@ -280,6 +287,63 @@ test('M-K3 fresh but already-preparing order in first snapshot: no buzz, no anno
         fb.fire(DINE_ORDERS_PATH);
         assert.equal(k.beeps.length, 0, 'only status received counts as a new arrival');
         assert.equal(k.spoken.length, 0, 'only status received counts as a new arrival');
+    } finally { k.window.close(); }
+});
+
+// --- Repeat buzzer until confirmed (4 Dec 2026) --------------------------
+// A Dine order in status 'received' must keep buzzing every 15 s until
+// the kitchen taps "తయారు మొదలు". Voice stays once per order.
+
+function repeatBuzzers(k) {
+    return k.intervals.filter(i => i.ms === 15000);
+}
+
+test('Repeat buzzer: unconfirmed received order arms a 15 s repeat; each tick buzzes, voice stays once', () => {
+    const fb = makeFirebaseMock();
+    fb.setPath(DINE_ORDERS_PATH, { 'AV-DINE-20261123-120001': dineOrder('x', 'received', 30000) });
+    const k = loadKitchen({ firebase: fb });
+    try {
+        enableSound(k);
+        fb.fire(DINE_ORDERS_PATH); // first snapshot = history
+        assert.equal(k.beeps.length, 3, 'arrival buzz only, got ' + k.beeps.length);
+        assert.equal(k.spoken.length, 1, 'one announcement, got ' + k.spoken.length);
+        const timers = repeatBuzzers(k);
+        assert.equal(timers.length, 1, 'exactly one 15 s repeat timer must be armed, got ' + timers.length);
+        timers[0].cb(); // +15 s
+        assert.equal(k.beeps.length, 6, 'first repeat tick must buzz 3 beeps, got ' + k.beeps.length);
+        timers[0].cb(); // +30 s
+        assert.equal(k.beeps.length, 9, 'second repeat tick must buzz 3 beeps, got ' + k.beeps.length);
+        assert.equal(k.spoken.length, 1, 'voice must NOT repeat — still one announcement, got ' + k.spoken.length);
+    } finally { k.window.close(); }
+});
+
+test('Repeat buzzer stops when the kitchen taps తయారు మొదలు (status preparing)', () => {
+    const fb = makeFirebaseMock();
+    fb.setPath(DINE_ORDERS_PATH, { 'AV-DINE-20261123-120001': dineOrder('x', 'received', 30000) });
+    const k = loadKitchen({ firebase: fb });
+    try {
+        enableSound(k);
+        fb.fire(DINE_ORDERS_PATH); // first snapshot = history
+        assert.equal(repeatBuzzers(k).length, 1, 'repeat must be armed while unconfirmed');
+        k.document.querySelector('.dine-next-btn').click(); // తయారు మొదలు
+        fb.fire(DINE_ORDERS_PATH); // deliver the status change
+        assert.equal(repeatBuzzers(k).length, 0, 'repeat must stop once confirmed');
+        assert.equal(k.beeps.length, 3, 'confirming must not buzz again, got ' + k.beeps.length);
+    } finally { k.window.close(); }
+});
+
+test('Repeat buzzer does not arm while sound is off; arms when sound is turned on with an unconfirmed order waiting', () => {
+    const fb = makeFirebaseMock();
+    fb.setPath(DINE_ORDERS_PATH, { 'AV-DINE-20261123-120001': dineOrder('x', 'received', 30000) });
+    const k = loadKitchen({ firebase: fb });
+    try {
+        fb.fire(DINE_ORDERS_PATH); // first snapshot = history, sound OFF
+        assert.equal(k.beeps.length, 0, 'no buzz while sound is off');
+        assert.equal(repeatBuzzers(k).length, 0, 'no repeat timer while sound is off');
+        enableSound(k); // staff tap "సౌండ్ ఆన్" with the order still waiting
+        assert.equal(repeatBuzzers(k).length, 1, 'repeat must arm on sound-on while an order waits unconfirmed');
+        repeatBuzzers(k)[0].cb();
+        assert.equal(k.beeps.length, 3, 'repeat tick must buzz once sound is on, got ' + k.beeps.length);
     } finally { k.window.close(); }
 });
 
