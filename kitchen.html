@@ -192,6 +192,29 @@
             for (let i = 0; i < n; i++) beep(880, 0.45, i * 0.65);
         }
 
+        // ---- Repeat buzzer until the kitchen confirms (4 Dec 2026) ----
+        // A new Dine order buzzes once on arrival. If the kitchen has not
+        // tapped "తయారు మొదలు" yet, the buzzer repeats every 15 s so a
+        // beep missed in a noisy kitchen is never the end of it. The
+        // repeat stops the moment no order is left in status 'received'
+        // (confirmed, or removed). Voice announcements are NOT repeated —
+        // one per order only.
+        const REPEAT_BUZZ_MS = 15000;
+        let repeatBuzzTimer = null;
+        let dineHasUnconfirmed = false;
+
+        function updateRepeatBuzzer(hasUnconfirmed) {
+            dineHasUnconfirmed = hasUnconfirmed;
+            if (hasUnconfirmed && soundOn) {
+                if (repeatBuzzTimer === null) {
+                    repeatBuzzTimer = setInterval(function () { buzzTimes(3); }, REPEAT_BUZZ_MS);
+                }
+            } else if (repeatBuzzTimer !== null) {
+                clearInterval(repeatBuzzTimer);
+                repeatBuzzTimer = null;
+            }
+        }
+
         // ---- Voice: Telugu announcement, en fallback ----
         function speakTelugu(text) {
             try {
@@ -219,6 +242,9 @@
                 soundWarn.style.display = 'none';
                 soundBtn.textContent = '🔊 సౌండ్ ఆన్‌లో ఉంది ✅';
                 soundBtn.classList.add('on');
+                // Orders may already be waiting unconfirmed from before
+                // sound was turned on — start repeating for them now.
+                updateRepeatBuzzer(dineHasUnconfirmed);
                 buzzTimes(1); // test beep
             } catch (e) {
                 showDbError('సౌండ్ ఆన్ చేయలేకపోయాం — బ్రౌజర్ సెట్టింగ్స్ చూడండి.');
@@ -512,6 +538,9 @@
                     });
                 }
                 renderDineOrders(orders);
+                // Repeat the buzzer while any order is still unconfirmed;
+                // stop it the moment the last one is confirmed or removed.
+                updateRepeatBuzzer(Object.keys(orders).some(function (id) { const d = orders[id]; return d && d.status === 'received'; }));
             }, function (err) { showDbError(err && err.message ? err.message : 'Dine ఆర్డర్లు చదవలేకపోయాం'); });
         }
 
