@@ -2416,7 +2416,7 @@
             await waitMayuraVoices();
             if (myToken !== mayuraSpeakToken) return;
             if (!mayuraVoices.length) { await playMayuraMp3(); return; }
-            const utterance = new SpeechSynthesisUtterance(g.text);
+            const utterance = new SpeechSynthesisUtterance(mayuraSpeakableText(g.text));
             utterance.lang = g.lang;
             utterance.rate = 0.95;
             // Male voice first — shared pick, see mayuraPickVoice().
@@ -2438,7 +2438,7 @@
             openModal('mayuraPanel');
             speakMayuraGreeting();
         }
-        function closeMayuraPanel() { stopMayuraAudio(); closeModal('mayuraPanel'); }
+        function closeMayuraPanel() { mayuraConvo = false; try { if (mayuraRecognition) mayuraRecognition.stop(); } catch (e) {} stopMayuraAudio(); closeModal('mayuraPanel'); }
         function mayuraReplayGreeting() { speakMayuraGreeting(); }
         function mayuraQuickAction(kind) {
             closeMayuraPanel();
@@ -2501,6 +2501,22 @@
         // Speak any Mayura answer text in the deep, serious male voice.
         // Never throws; when there is no TTS voice the text stays visible
         // in the panel (no MP3 — the MP3s are the greeting only).
+                // Mobile numbers spoken digit-by-digit (6 Dec 2026, owner order):
+        // "9966157369" must NEVER be read as crores/lakhs. It speaks as
+        // "డబుల్ నైన్ డబుల్ సిక్స్ వన్ ఫైవ్ సెవెన్ త్రీ సిక్స్ నైన్".
+        // Prices (₹2,499) and small numbers (10 నిమిషాలు) are untouched.
+        var MAYURA_DIGIT_WORDS = ['జీరో', 'వన్', 'టూ', 'త్రీ', 'ఫోర్', 'ఫైవ్', 'సిక్స్', 'సెవెన్', 'ఎయిట్', 'నైన్'];
+        function mayuraSpeakableText(text) {
+            if (!text) return text;
+            return String(text).replace(/\b[6-9]\d{9}\b/g, function (num) {
+                var out = [], i;
+                for (i = 0; i < num.length; i++) {
+                    if (i + 1 < num.length && num[i] === num[i + 1]) { out.push('డబుల్ ' + MAYURA_DIGIT_WORDS[+num[i]]); i++; }
+                    else { out.push(MAYURA_DIGIT_WORDS[+num[i]]); }
+                }
+                return out.join(' ');
+            });
+        }
         async function speakMayuraText(text, lang) {
             try {
                 if (!text) return;
@@ -2509,14 +2525,14 @@
                 if (!mayuraVoices.length) return;
                 stopMayuraAudio();
                 setMayuraSpeaking(true);
-                const utterance = new SpeechSynthesisUtterance(text);
+                const utterance = new SpeechSynthesisUtterance(mayuraSpeakableText(text));
                 utterance.lang = lang === 'hi' ? 'hi-IN' : lang === 'en' ? 'en-IN' : 'te-IN';
                 utterance.rate = 0.95;
                 const v = mayuraPickVoice(utterance.lang.slice(0, 2));
                 if (v) utterance.voice = v;
                 utterance.pitch = 0.76;
-                utterance.onend = () => setMayuraSpeaking(false);
-                utterance.onerror = () => setMayuraSpeaking(false);
+                utterance.onend = () => { setMayuraSpeaking(false); mayuraRestartListeningIfConvo(); };
+                utterance.onerror = () => { setMayuraSpeaking(false); mayuraRestartListeningIfConvo(); };
                 setTimeout(() => { try { window.speechSynthesis.speak(utterance); } catch (e) { setMayuraSpeaking(false); } }, 150);
             } catch (e) { setMayuraSpeaking(false); }
         }
@@ -2854,14 +2870,24 @@
         // fallback message instead of silence.
         let mayuraListening = false;
         let mayuraRecognition = null;
+        // Conversation mode (6 Dec 2026, owner order): mic works like a
+        // voice call — one tap starts listening; after each spoken answer
+        // it listens again by itself. No typing, no second tap. Stops only
+        // when the user taps the mic button again or closes the panel.
+        let mayuraConvo = false;
+        function mayuraRestartListeningIfConvo() {
+            if (!mayuraConvo || mayuraListening) return;
+            try { mayuraStartListening(); } catch (e) {}
+        }
         function mayuraStartListening() {
             const btn = document.getElementById('mayuraMicBtn');
-            if (mayuraListening) { try { if (mayuraRecognition) mayuraRecognition.stop(); } catch (e) {} return; }
+            if (mayuraListening) { mayuraConvo = false; try { if (mayuraRecognition) mayuraRecognition.stop(); } catch (e) {} return; }
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) {
-                mayuraShowError(currentLang === 'te' ? 'ఈ ఫోన్‌లో మైక్ వాయిస్ సపోర్ట్ లేదు — టైప్ చేసి పంపండి.' : currentLang === 'hi' ? 'इस फ़ोन में माइक वॉइस सपोर्ट नहीं है — टाइप करके भेजें।' : 'This phone has no mic voice support — please type instead.');
+                mayuraShowError(currentLang === 'te' ? 'ఈ బ్రౌజర్‌లో మైక్ పనిచేయదు — Chrome లో availoservices.in తెరిచి మైక్ నొక్కండి.' : currentLang === 'hi' ? 'इस ब्राउज़र में माइक नहीं चलेगा — Chrome में availoservices.in खोलें और माइक दबाएँ।' : 'Mic does not work in this browser — open availoservices.in in Chrome and tap the mic.');
                 return;
             }
+            mayuraConvo = true;
             try {
                 const rec = new SR();
                 mayuraRecognition = rec;
@@ -2879,13 +2905,22 @@
                     const heard = ev && ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
                     done();
                     if (heard && heard.trim()) mayuraAsk(heard.trim());
-                    else mayuraShowError(currentLang === 'te' ? 'వినలేకపోయాను — మళ్ళీ ప్రయత్నించండి లేదా టైప్ చేయండి.' : currentLang === 'hi' ? 'सुन नहीं पाई — फिर से कोशिश करें या टाइप करें।' : 'Could not hear you — please try again or type.');
+                    else if (mayuraConvo) mayuraRestartListeningIfConvo();
+                    else mayuraShowError(currentLang === 'te' ? 'వినలేకపోయాను — మళ్ళీ నొక్కండి.' : currentLang === 'hi' ? 'सुन नहीं पाई — फिर से दबाएँ।' : 'Could not hear you — tap again.');
                 };
-                rec.onerror = () => {
+                rec.onerror = (ev) => {
+                    const err = (ev && ev.error) || '';
                     done();
-                    mayuraShowError(currentLang === 'te' ? 'వినలేకపోయాను — మళ్ళీ ప్రయత్నించండి లేదా టైప్ చేయండి.' : currentLang === 'hi' ? 'सुन नहीं पाई — फिर से कोशिश करें या टाइप करें।' : 'Could not hear you — please try again or type.');
+                    if (err === 'not-allowed' || err === 'service-not-allowed') {
+                        mayuraConvo = false;
+                        mayuraShowError(currentLang === 'te' ? 'మైక్ అనుమతి ఇవ్వలేదు — Chrome లో సైట్ తెరిచి, మైక్ అనుమతి ఇచ్చి మళ్ళీ నొక్కండి.' : currentLang === 'hi' ? 'माइक की अनुमति नहीं मिली — Chrome में साइट खोलें, माइक की अनुमति दें और फिर से दबाएँ।' : 'Mic permission denied — open the site in Chrome, allow the mic and tap again.');
+                        return;
+                    }
+                    if (err === 'aborted') return;
+                    if (mayuraConvo) { mayuraRestartListeningIfConvo(); return; }
+                    mayuraShowError(currentLang === 'te' ? 'వినలేకపోయాను — మళ్ళీ నొక్కండి.' : currentLang === 'hi' ? 'सुन नहीं पाई — फिर से दबाएँ।' : 'Could not hear you — tap again.');
                 };
-                rec.onend = () => { if (mayuraListening) done(); };
+                rec.onend = () => { if (mayuraListening) { done(); if (mayuraConvo) mayuraRestartListeningIfConvo(); } };
                 rec.start();
             } catch (e) {
                 mayuraListening = false;
