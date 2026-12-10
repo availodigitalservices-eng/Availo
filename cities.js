@@ -7,7 +7,7 @@
 // - TODAY only Vijayawada is LIVE, with exactly ONE restaurant (Khaleel Bhai
 //   Family Restaurant — the existing dine.html; the menu is NOT duplicated
 //   here). Guntur, Sattenapalli, Pedakurapadu, Vinukonda and Chilakaluripet
-//   exist as "త్వరలో" (coming soon) entries: NO invented restaurants, NO
+//   exist as "త్వరలో" (opening shortly) entries: NO invented restaurants, NO
 //   invented prices, NO invented phone numbers.
 // - First visit: the visitor picks a city, or uses browser geolocation (with
 //   permission). If geolocation is denied/unavailable, the manual picker is
@@ -67,11 +67,11 @@ var AVAILO_CITY_STRINGS = {
     pickerSub: 'Pick your city to see AVAILO services in your area.',
     useLocation: '📍 Use my location',
     orPick: 'Or pick a city',
-    liveTag: 'Live', soonTag: 'Coming soon', change: 'Change', close: 'Close',
+    liveTag: 'Live', soonTag: 'Opening shortly', change: 'Change', close: 'Close',
     geoOutside: 'Your area is not in the list yet — pick the nearest city.',
     geoDenied: 'Location not available — please pick a city.',
     geoWorking: 'Detecting location…',
-    bannerSoon: 'AVAILO services are coming soon to {city}.',
+    bannerSoon: 'AVAILO services are opening shortly in {city}.',
     gateNote: 'Gate Pass is available only in apartments where Availo operates.'
   },
   hi: {

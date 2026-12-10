@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <link rel="canonical" href="https://availoservices.in/">
-    <title>AVAILO Digital Services | Scan and Go, No App — Vijayawada &amp; Guntur</title>
     <meta name="description" content="AVAILO Digital Services — Scan and Go. No app. Dine ordering, Gate Pass and NRI care plans in Vijayawada and Guntur.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-te="AVAILO డిజిటల్ సర్వీసెస్ — ఒకే వేదిక. అనేక అవకాశాలు." data-en="AVAILO Digital Services - One Platform. Multiple Possibilities." data-hi="AVAILO डिजिटल सर्विसेज़ — एक प्लेटफॉर्म. कई संभावनाएँ।">AVAILO Digital Services - One Platform. Multiple Possibilities.</title>
@@ -50,7 +49,7 @@
             color: var(--text-dark);
             font-family: 'Inter', sans-serif;
             line-height: 1.6;
-            padding-bottom: 80px;
+            padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
         }
 
         /* 1. Page Loader */
@@ -535,7 +534,7 @@
         }
 
         .nri-plan-mini strong { font-size: 13px; color: #ffffff; }
-        .nri-plan-mini span { color: var(--brand-gold); font-weight: 800; font-family: 'Rajdhani', sans-serif; font-size: 17px; }
+        .nri-plan-mini span { color: var(--brand-gold); font-weight: 800; font-family: 'Rajdhani', sans-serif; font-size: 17px; white-space: nowrap; flex-shrink: 0; }
 
         .disclaimer-box {
             background: rgba(221, 182, 93, 0.1);
@@ -556,11 +555,11 @@
             padding: 18px 16px;
             margin-bottom: 24px;
             /* Deep link (#business) must not hide the heading under the sticky header. */
-            scroll-margin-top: 72px;
+            scroll-margin-top: 96px;
         }
 
         /* Gate Pass hero form is also a scroll target (Society Gate tile). */
-        #gate-section { scroll-margin-top: 72px; }
+        #gate-section { scroll-margin-top: 96px; }
 
         .b2b-grid {
             display: grid;
@@ -725,13 +724,14 @@
         .step-txt strong { font-size: 13px; color: var(--brand-navy); display: block; }
         .step-txt p { font-size: 11.5px; color: var(--text-muted); }
 
-        /* Floating Mayura FAB */
+        /* Floating Mayura FAB — smaller 48px footprint (8 Dec 2026 mobile
+           fix): sits just above the fixed bottom bar, clear of page text. */
         .mayura-fab-btn {
             position: fixed;
             bottom: 80px;
-            right: 18px;
-            width: 56px;
-            height: 56px;
+            right: 14px;
+            width: 48px;
+            height: 48px;
             border-radius: 50%;
             background: var(--brand-navy);
             color: var(--brand-cyan);
@@ -739,7 +739,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 26px;
+            font-size: 22px;
             box-shadow: 0 6px 18px rgba(7, 20, 38, 0.4);
             cursor: pointer;
             z-index: 1000;
@@ -842,6 +842,7 @@
             font-weight: 800;
             color: var(--brand-navy);
             margin: 4px 0 6px;
+            white-space: nowrap;
         }
 
         .nri-tier-card ul {
@@ -973,12 +974,12 @@
         /* Back-to-top button (Evargo-style): fixed bottom-right, appears
            after ~400px of scroll; 120ms press scale like other buttons.
            bottom: 152px stacks it above the Mayura FAB (bottom 80px +
-           56px tall = top edge 136px) + 16px gap. */
+           48px tall = top edge 128px) + 24px gap. */
         .availo-top-btn {
             position: fixed; right: 16px; bottom: 152px; z-index: 1500;
-            width: 44px; height: 44px; border-radius: 50%;
+            width: 40px; height: 40px; border-radius: 50%;
             border: none; background: #071426; color: #ffffff;
-            font-size: 20px; line-height: 1; cursor: pointer;
+            font-size: 18px; line-height: 1; cursor: pointer;
             box-shadow: 0 4px 12px rgba(0,0,0,0.25);
             opacity: 0; visibility: hidden; pointer-events: none;
             transition: opacity 200ms ease, visibility 200ms ease, transform 120ms ease;
@@ -1012,7 +1013,7 @@
             <div class="brand-avatar-mini">🦚</div>
             <div class="brand-meta">
                 <h1>AVAILO <span data-te="డిజిటల్" data-en="DIGITAL" data-hi="डिजिटल">DIGITAL</span></h1>
-                <span class="sub" data-te="9966157369 (విజయవాడ & గుంటూరు)" data-en="9966157369 (Vijayawada & Guntur)" data-hi="9966157369 (विजयवाड़ा & गुंटूर)">9966157369 (విజయవాడ & గుంటూరు)</span>
+                <span class="sub" data-te="9966157369<br>(విజయవాడ &amp; గుంటూరు)" data-en="9966157369<br>(Vijayawada &amp; Guntur)" data-hi="9966157369<br>(विजयवाड़ा &amp; गुंटूर)">9966157369<br>(విజయవాడ &amp; గుంటూరు)</span>
             </div>
         </div>
         <div class="header-actions">
@@ -1409,7 +1410,7 @@
         <!-- Rate Card — Home Services starting prices (data: rates.js) -->
         <section class="availo-reveal" id="rate-card" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 18px;">
             <h2 style="font-size: 16px; font-weight: 800; color: var(--brand-navy); margin-bottom: 6px;" data-te="💰 హోమ్ సర్వీస్ రేట్లు" data-en="💰 Home Service Rates" data-hi="💰 होम सर्विस रेट">💰 హోమ్ సర్వీస్ రేట్లు</h2>
-            <p style="font-size: 12.5px; color: #64748b; margin-bottom: 12px; line-height: 1.6;" data-te="ధరలు త్వరలో వస్తాయి — WhatsAppలో అడగండి" data-en="Prices coming soon — ask on WhatsApp" data-hi="कीमतें जल्द आ रही हैं — WhatsApp पर पूछें">ధరలు త్వరలో వస్తాయి — WhatsAppలో అడగండి</p>
+            <p style="font-size: 12.5px; color: #64748b; margin-bottom: 12px; line-height: 1.6;" data-te="ప్రారంభ ధరలు కింద ఉన్నాయి — సర్వీస్‌కు ముందు WhatsAppలో నిర్ధారించుకోండి" data-en="Starting prices are below — confirm on WhatsApp before the service" data-hi="शुरुआती कीमतें नीचे हैं — सेवा से पहले WhatsApp पर पक्का करें">ప్రారంభ ధరలు కింద ఉన్నాయి — సర్వీస్‌కు ముందు WhatsAppలో నిర్ధారించుకోండి</p>
             <div id="rateCardBody"></div>
             <div style="margin-top: 12px; text-align: center;">
                 <a onclick="waLink('హలో AVAILO, సర్వీస్ ధర తెలుసుకోవాలి', 'Hi AVAILO, I want to know the service price', 'नमस्ते AVAILO, मुझे सर्विस की कीमत जाननी है')" style="cursor: pointer; display: inline-block; background: var(--call-green); color: #ffffff; padding: 11px 18px; border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none;" data-te="💬 WhatsAppలో ధర అడగండి" data-en="💬 Ask Price on WhatsApp" data-hi="💬 WhatsApp पर कीमत पूछें">💬 WhatsAppలో ధర అడగండి</a>
@@ -1490,11 +1491,11 @@
             <div class="biz-plans">
                 <div class="biz-plan" data-plan="monthly">
                     <strong data-te="నెలవారీ సబ్‌స్క్రిప్షన్" data-en="Monthly Subscription" data-hi="मासिक सब्सक्रिप्शन">Monthly Subscription</strong>
-                    <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: coming soon — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: coming soon — ask on WhatsApp</span>
+                    <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: opening shortly — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: opening shortly — ask on WhatsApp</span>
                 </div>
                 <div class="biz-plan" data-plan="annual">
                     <strong data-te="వార్షిక వ్యాపార ప్లాన్" data-en="Annual Business Plan" data-hi="वार्षिक बिज़नेस प्लान">Annual Business Plan</strong>
-                    <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: coming soon — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: coming soon — ask on WhatsApp</span>
+                    <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: opening shortly — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: opening shortly — ask on WhatsApp</span>
                 </div>
             </div>
 
@@ -1608,19 +1609,19 @@
         <section class="availo-reveal" id="company-profile" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 18px;">
             <h2 style="font-size: 16px; font-weight: 800; color: var(--brand-navy); margin-bottom: 10px;" data-te="🏢 కంపెనీ ప్రొఫైల్" data-en="🏢 Company Profile" data-hi="🏢 कंपनी प्रोफ़ाइल">🏢 కంపెనీ ప్రొఫైల్</h2>
             <div style="font-size: 13px; color: #334155; line-height: 1.9;">
-                <p><strong>AVAILO Digital Services</strong> — <span data-te="రిజిస్టర్డ్ MSME సంస్థ" data-en="Registered MSME Entity" data-hi="रजिस्टर्ड MSME संस्था">రిజిస్టర్డ్ MSME సంస్థ</span></p>
-                <p><span data-te="ఉద్యమ్ రిజిస్ట్రేషన్:" data-en="Udyam Registration:" data-hi="उद्यम रजिस्ट्रेशन:">ఉద్యమ్ రిజిస్ట్రేషన్:</span> <strong>UDYAM-AP-20-0109827</strong></p>
-                <p><span data-te="రకం:" data-en="Type:" data-hi="प्रकार:">రకం:</span> <span data-te="మైక్రో ఎంటర్‌ప్రైజ్ · సర్వీసెస్ · రిజిస్టర్డ్ 24/08/2026" data-en="Micro enterprise · Services · Registered 24/08/2026" data-hi="माइक्रो एंटरप्राइज़ · सर्विसेज़ · रजिस्टर्ड 24/08/2026">మైక్రో ఎంటర్‌ప్రైజ్ · సర్వీసెస్ · రిజిస్టర్డ్ 24/08/2026</span></p>
-                <p><span data-te="చిరునామా:" data-en="Address:" data-hi="पता:">చిరునామా:</span> 1-492, Srinagar Colony, Navata Transport Road, Kanuru, Vijayawada, Andhra Pradesh — 520007</p>
-                <p><span data-te="ఈమెయిల్:" data-en="Email:" data-hi="ईमेल:">ఈమెయిల్:</span> <a href="mailto:availodigitalservices@gmail.com" style="color: var(--brand-navy); font-weight: 700; text-decoration: none;">availodigitalservices@gmail.com</a></p>
-                <p><span data-te="వాట్సాప్ నంబర్ 1:" data-en="WhatsApp 1:" data-hi="WhatsApp 1:">వాట్సాప్ నంబర్ 1:</span> <a href="https://wa.me/919966157369" target="_blank" rel="noopener" style="color: #16a34a; font-weight: 700; text-decoration: none;">9966157369</a> &nbsp;·&nbsp; <span data-te="వాట్సాప్ నంబర్ 2 (బ్యాకప్):" data-en="WhatsApp 2 (backup):" data-hi="WhatsApp 2 (बैकअप):">వాట్సాప్ నంబర్ 2 (బ్యాకప్):</span> <a href="tel:8686761098" style="color: var(--brand-navy); font-weight: 700; text-decoration: none;">8686761098</a></p>
+                <p><strong>AVAILO Digital Services</strong> —&nbsp;<span data-te="రిజిస్టర్డ్ MSME సంస్థ" data-en="Registered MSME Entity" data-hi="रजिस्टर्ड MSME संस्था">రిజిస్టర్డ్ MSME సంస్థ</span></p>
+                <p><span data-te="ఉద్యమ్ రిజిస్ట్రేషన్:" data-en="Udyam Registration:" data-hi="उद्यम रजिस्ट्रेशन:">ఉద్యమ్ రిజిస్ట్రేషన్:</span>&nbsp;<strong>UDYAM-AP-20-0109827</strong></p>
+                <p><span data-te="రకం:" data-en="Type:" data-hi="प्रकार:">రకం:</span>&nbsp;<span data-te="మైక్రో ఎంటర్‌ప్రైజ్ · సర్వీసెస్ · రిజిస్టర్డ్ 24/08/2026" data-en="Micro enterprise · Services · Registered 24/08/2026" data-hi="माइक्रो एंटरप्राइज़ · सर्विसेज़ · रजिस्टर्ड 24/08/2026">మైక్రో ఎంటర్‌ప్రైజ్ · సర్వీసెస్ · రిజిస్టర్డ్ 24/08/2026</span></p>
+                <p><span data-te="చిరునామా:" data-en="Address:" data-hi="पता:">చిరునామా:</span>&nbsp;1-492, Srinagar Colony, Navata Transport Road, Kanuru, Vijayawada, Andhra Pradesh — 520007</p>
+                <p><span data-te="ఈమెయిల్:" data-en="Email:" data-hi="ईमेल:">ఈమెయిల్:</span>&nbsp;<a href="mailto:availodigitalservices@gmail.com" style="color: var(--brand-navy); font-weight: 700; text-decoration: none;">availodigitalservices@gmail.com</a></p>
+                <p><span data-te="వాట్సాప్ నంబర్ 1:" data-en="WhatsApp 1:" data-hi="WhatsApp 1:">వాట్సాప్ నంబర్ 1:</span>&nbsp;<a href="https://wa.me/919966157369" target="_blank" rel="noopener" style="color: #16a34a; font-weight: 700; text-decoration: none;">9966157369</a> &nbsp;·&nbsp; <span data-te="వాట్సాప్ నంబర్ 2 (బ్యాకప్):" data-en="WhatsApp 2 (backup):" data-hi="WhatsApp 2 (बैकअप):">వాట్సాప్ నంబర్ 2 (బ్యాకప్):</span>&nbsp;<a href="tel:8686761098" style="color: var(--brand-navy); font-weight: 700; text-decoration: none;">8686761098</a></p>
                 <p style="color: #166534; font-weight: 700;" data-te="📞 మిస్డ్ కాల్ అయితే మేము కాల్ చేస్తాం" data-en="📞 Give a missed call — we will call you back" data-hi="📞 मिस्ड कॉल दीजिए — हम आपको कॉल करेंगे">📞 మిస్డ్ కాల్ అయితే మేము కాల్ చేస్తాం</p>
-                <p><span data-te="సర్వీస్ సమయాలు:" data-en="Service hours:" data-hi="सर्विस का समय:">సర్వీస్ సమయాలు:</span> <span data-te="రోజూ ఉదయం 7:00 – రాత్రి 9:00 · ఎమర్జెన్సీ 24/7" data-en="Daily 7:00 AM – 9:00 PM · Emergency 24/7" data-hi="रोज़ सुबह 7:00 – रात 9:00 · इमरजेंसी 24/7">రోజూ ఉదయం 7:00 – రాత్రి 9:00 · ఎమర్జెన్సీ 24/7</span></p>
+                <p><span data-te="సర్వీస్ సమయాలు:" data-en="Service hours:" data-hi="सर्विस का समय:">సర్వీస్ సమయాలు:</span>&nbsp;<span data-te="రోజూ ఉదయం 7:00 – రాత్రి 9:00 · ఎమర్జెన్సీ 24/7" data-en="Daily 7:00 AM – 9:00 PM · Emergency 24/7" data-hi="रोज़ सुबह 7:00 – रात 9:00 · इमरजेंसी 24/7">రోజూ ఉదయం 7:00 – రాత్రి 9:00 · ఎమర్జెన్సీ 24/7</span></p>
             </div>
             <h3 style="font-size: 14px; font-weight: 800; color: var(--brand-navy); margin: 14px 0 8px;" data-te="📍 మేము సేవ చేసే ప్రాంతాలు" data-en="📍 Areas We Serve" data-hi="📍 हम जिन क्षेत्रों में सेवा देते हैं">📍 మేము సేవ చేసే ప్రాంతాలు</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
                 <span style="background: #eff6ff; border: 1px solid #93c5fd; color: var(--brand-navy); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;" data-te="📍 విజయవాడ — అన్ని ప్రాంతాలు + చుట్టుపక్కల" data-en="📍 Vijayawada — All areas + surroundings" data-hi="📍 विजयवाड़ा — सभी क्षेत्र + आसपास">📍 విజయవాడ — అన్ని ప్రాంతాలు + చుట్టుపక్కల</span>
-                <span style="background: #eff6ff; border: 1px solid #93c5fd; color: var(--brand-navy); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;" data-te="📍 గుంటూరు — త్వరలో" data-en="📍 Guntur — Coming soon" data-hi="📍 गुंटूर — जल्द आ रहा है">📍 గుంటూరు — త్వరలో</span>
+                <span style="background: #eff6ff; border: 1px solid #93c5fd; color: var(--brand-navy); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;" data-te="📍 గుంటూరు — త్వరలో" data-en="📍 Guntur — Opening shortly" data-hi="📍 गुंटूर — जल्द आ रहा है">📍 గుంటూరు — త్వరలో</span>
             </div>
             <p style="font-size: 12.5px; color: #64748b; margin-top: 10px; line-height: 1.6;" data-te="ఉదాహరణకు: బెంజ్ సర్కిల్, పోరంకి, పటమట, గుణదల, మంగళగిరి, బ్రాడీపేట, అరుంధతీపేట తదితర ప్రధాన ప్రాంతాలు — ఇంకా చుట్టుపక్కల అన్ని ప్రాంతాలు." data-en="For example: Benz Circle, Poranki, Patamata, Gunadala, Mangalagiri, Brodipet, Arundelpet and other major localities — plus all surrounding areas." data-hi="जैसे: बेंज़ सर्किल, पोरंकी, पटमटा, गुणदला, मंगलगिरि, ब्रॉडीपेट, अरुंधतीपेट और अन्य प्रमुख इलाके — और आसपास के सभी क्षेत्र।">ఉదాహరణకు: బెంజ్ సర్కిల్, పోరంకి, పటమట, గుణదల, మంగళగిరి, బ్రాడీపేట, అరుంధతీపేట తదితర ప్రధాన ప్రాంతాలు — ఇంకా చుట్టుపక్కల అన్ని ప్రాంతాలు.</p>
         </section>
@@ -1692,11 +1693,11 @@
                 <div class="biz-plans" style="margin: -4px 0 10px;">
                     <div class="biz-plan" data-plan="monthly">
                         <strong data-te="నెలవారీ సబ్‌స్క్రిప్షన్" data-en="Monthly Subscription" data-hi="मासिक सब्सक्रिप्शन">Monthly Subscription</strong>
-                        <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: coming soon — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: coming soon — ask on WhatsApp</span>
+                        <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: opening shortly — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: opening shortly — ask on WhatsApp</span>
                     </div>
                     <div class="biz-plan" data-plan="annual">
                         <strong data-te="వార్షిక వ్యాపార ప్లాన్" data-en="Annual Business Plan" data-hi="वार्षिक बिज़नेस प्लान">Annual Business Plan</strong>
-                        <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: coming soon — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: coming soon — ask on WhatsApp</span>
+                        <span class="biz-plan-price" data-te="ధర: త్వరలో — WhatsApp లో అడగండి" data-en="Price: opening shortly — ask on WhatsApp" data-hi="कीमत: जल्द आ रहा है — WhatsApp पर पूछें">Price: opening shortly — ask on WhatsApp</span>
                     </div>
                 </div>
 
@@ -1777,6 +1778,9 @@
                         <option value="Carpenter" data-te="వడ్రంగి" data-en="Carpenter" data-hi="बढ़ई">Carpenter</option>
                         <option value="Painter" data-te="పెయింటర్" data-en="Painter" data-hi="पेंटर">Painter</option>
                         <option value="House Cleaning" data-te="ఇంటి శుభ్రత" data-en="House Cleaning" data-hi="घर की सफ़ाई">House Cleaning</option>
+                        <option value="Appliance Repair" data-te="అప్లయన్స్ రిపేర్" data-en="Appliance Repair" data-hi="अप्लायंस रिपेयर">Appliance Repair</option>
+                        <option value="Pest Control" data-te="పెస్ట్ కంట్రోల్" data-en="Pest Control" data-hi="पेस्ट कंट्रोल">Pest Control</option>
+                        <option value="Renovation" data-te="రినోవేషన్" data-en="Renovation" data-hi="रेनोवेशन">Renovation</option>
                         <option value="Other" data-te="ఇతరము" data-en="Other" data-hi="अन्य">Other</option>
                     </select>
                     <div class="field-err" id="techSkillErr"></div>
@@ -2013,7 +2017,7 @@
                 <hr style="margin: 10px 0; border: none; border-top: 1px solid var(--border-light);">
                 <p><strong data-te="ప్ర: AVAILO ఎలా పని చేస్తుంది?" data-en="Q: How does AVAILO work?" data-hi="प्र: AVAILO कैसे काम करता है?">Q: AVAILO ఎలా పని చేస్తుంది?</strong><br><span data-te="జ: 3 దశలు — 1) QR కోడ్ స్కాన్ చేయండి, 2) WhatsAppలో వాయిస్ నోట్ పంపండి, 3) వెరిఫైడ్ ప్రొఫెషనల్ మీ డోర్‌స్టెప్ వద్దకు వస్తారు. యాప్ డౌన్‌లోడ్ అవసరం లేదు." data-en="A: 3 steps — 1) Scan the QR code, 2) Send a voice note on WhatsApp, 3) A verified professional comes to your doorstep. No app download needed." data-hi="उ: 3 चरण — 1) QR कोड स्कैन करें, 2) WhatsApp पर वॉइस नोट भेजें, 3) वेरिफ़ाइड प्रोफ़ेशनल आपके दरवाज़े तक आएँगे। ऐप डाउनलोड की ज़रूरत नहीं।">A: 3 దశలు — 1) QR కోడ్ స్కాన్ చేయండి, 2) WhatsAppలో వాయిస్ నోట్ పంపండి, 3) వెరిఫైడ్ ప్రొఫెషనల్ మీ డోర్‌స్టెప్ వద్దకు వస్తారు. యాప్ డౌన్‌లోడ్ అవసరం లేదు.</span></p>
                 <hr style="margin: 10px 0; border: none; border-top: 1px solid var(--border-light);">
-                <p><strong data-te="ప్ర: ఏయే ప్రాంతాల్లో సర్వీస్ ఉంది?" data-en="Q: Which areas do you serve?" data-hi="प्र: आप किन क्षेत्रों में सेवा देते हैं?">Q: ఏయే ప్రాంతాల్లో సర్వీస్ ఉంది?</strong><br><span data-te="జ: విజయవాడలోని అన్ని ప్రాంతాలు మరియు చుట్టుపక్కల ప్రాంతాల్లో సర్వీస్ అందుబాటులో ఉంది; గుంటూరులో సర్వీస్ త్వరలో వస్తోంది. ఉదాహరణకు: బెంజ్ సర్కిల్, పోరంకి, పటమట, గుణదల, మంగళగిరి తదితర ప్రధాన ప్రాంతాలు." data-en="A: Service is available in all areas of Vijayawada and surrounding areas; service in Guntur is coming soon — for example Benz Circle, Poranki, Patamata, Gunadala, Mangalagiri and other major localities." data-hi="उ: विजयवाड़ा के सभी क्षेत्रों और आसपास के क्षेत्रों में सेवा उपलब्ध है; गुंटूर में सेवा जल्द आ रही है — जैसे बेंज़ सर्किल, पोरंकी, पटमटा, गुणदला, मंगलगिरि और अन्य प्रमुख इलाके।">జ: విజయవాడలోని అన్ని ప్రాంతాలు మరియు చుట్టుపక్కల ప్రాంతాల్లో సర్వీస్ అందుబాటులో ఉంది; గుంటూరులో సర్వీస్ త్వరలో వస్తోంది. ఉదాహరణకు: బెంజ్ సర్కిల్, పోరంకి, పటమట, గుణదల, మంగళగిరి తదితర ప్రధాన ప్రాంతాలు.</span></p>
+                <p><strong data-te="ప్ర: ఏయే ప్రాంతాల్లో సర్వీస్ ఉంది?" data-en="Q: Which areas do you serve?" data-hi="प्र: आप किन क्षेत्रों में सेवा देते हैं?">Q: ఏయే ప్రాంతాల్లో సర్వీస్ ఉంది?</strong><br><span data-te="జ: విజయవాడలోని అన్ని ప్రాంతాలు మరియు చుట్టుపక్కల ప్రాంతాల్లో సర్వీస్ అందుబాటులో ఉంది; గుంటూరులో సర్వీస్ త్వరలో వస్తోంది. ఉదాహరణకు: బెంజ్ సర్కిల్, పోరంకి, పటమట, గుణదల, మంగళగిరి తదితర ప్రధాన ప్రాంతాలు." data-en="A: Service is available in all areas of Vijayawada and surrounding areas; service in Guntur is opening shortly — for example Benz Circle, Poranki, Patamata, Gunadala, Mangalagiri and other major localities." data-hi="उ: विजयवाड़ा के सभी क्षेत्रों और आसपास के क्षेत्रों में सेवा उपलब्ध है; गुंटूर में सेवा जल्द आ रही है — जैसे बेंज़ सर्किल, पोरंकी, पटमटा, गुणदला, मंगलगिरि और अन्य प्रमुख इलाके।">జ: విజయవాడలోని అన్ని ప్రాంతాలు మరియు చుట్టుపక్కల ప్రాంతాల్లో సర్వీస్ అందుబాటులో ఉంది; గుంటూరులో సర్వీస్ త్వరలో వస్తోంది. ఉదాహరణకు: బెంజ్ సర్కిల్, పోరంకి, పటమట, గుణదల, మంగళగిరి తదితర ప్రధాన ప్రాంతాలు.</span></p>
                 <hr style="margin: 10px 0; border: none; border-top: 1px solid var(--border-light);">
                 <p><strong data-te="ప్ర: సర్వీస్ సమయాలు ఏమిటి?" data-en="Q: What are the service hours?" data-hi="प्र: सर्विस का समय क्या है?">Q: సర్వీస్ సమయాలు ఏమిటి?</strong><br><span data-te="జ: రోజూ ఉదయం 7:00 – రాత్రి 9:00. ఎమర్జెన్సీ రెస్పాన్స్ 24/7 అందుబాటులో ఉంటుంది." data-en="A: Daily 7:00 AM – 9:00 PM. Emergency response is available 24/7." data-hi="उ: रोज़ सुबह 7:00 – रात 9:00। इमरजेंसी रिस्पॉन्स 24/7 उपलब्ध है।">A: రోజూ ఉదయం 7:00 – రాత్రి 9:00. ఎమర్జెన్సీ రెస్పాన్స్ 24/7 అందుబాటులో ఉంటుంది.</span></p>
                 <hr style="margin: 10px 0; border: none; border-top: 1px solid var(--border-light);">
@@ -3034,6 +3038,7 @@
         }
         function styleGateGenderChip(b, active) {
             b.style.minHeight = '44px'; b.style.padding = '10px 14px'; b.style.borderRadius = '999px';
+            b.style.whiteSpace = 'nowrap'; b.style.flexShrink = '0';
             b.style.border = '1.5px solid ' + (active ? '#4f46e5' : '#cbd5e1');
             b.style.background = active ? '#4f46e5' : '#ffffff';
             b.style.color = active ? '#ffffff' : '#334155';
@@ -3907,4 +3912,3 @@
     </script>
 </body>
 </html>
-<!-- deploy retrigger 26 Nov 2026 -->

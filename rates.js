@@ -1,7 +1,7 @@
 // AVAILO Home Services — rate card data (SINGLE source of truth).
 // HOW TO ADD A PRICE: put the starting price (a number, in rupees) in the
 // `rate` field of the service below. Leave `rate: null` and the site shows
-// "త్వరలో / Coming soon / जल्द" — NEVER invent a price here.
+// "త్వరలో / Opening shortly / जल्द" — NEVER invent a price here.
 // `unit` is shown after the price (e.g. "నుంచి / onwards", "మినిమమ్ / minimum").
 // For services that PAY the customer (scrap, old clothes) use `priceText`
 // instead of `rate` — it is shown as-is in the price column.
@@ -47,7 +47,7 @@ function renderRateCard(containerId, lang) {
   var box = document.getElementById(containerId);
   if (!box || typeof AVAILO_RATES === 'undefined') return;
   lang = (lang === 'en' || lang === 'hi') ? lang : 'te';
-  var soon = { te: 'త్వరలో', en: 'Coming soon', hi: 'जल्द' }[lang];
+  var soon = { te: 'త్వరలో', en: 'Opening shortly', hi: 'जल्द' }[lang];
   var html = '<table style="width:100%;border-collapse:collapse;font-size:13px;">'
     + '<thead><tr>'
     + '<th style="text-align:left;padding:9px 8px;border-bottom:2px solid #e2e8f0;color:#0f2a5c;">' + ({ te: 'సర్వీస్', en: 'Service', hi: 'सेवा' }[lang]) + '</th>'
