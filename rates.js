@@ -22,7 +22,7 @@ var AVAILO_RATES = [
     desc: { te: 'ఆదివారం పికప్ — కేజీకి: ఇనుము ₹30, పేపర్ ₹15, రాగి ₹465, అల్యూమినియం ₹135, ఇత్తడి ₹300, స్టీల్ ₹30, ప్లాస్టిక్ ₹10, ఈ-వేస్ట్ ₹20; క్యాష్ / గిఫ్ట్ కూపన్ — కూపన్‌కి 10% ఎక్కువ', en: 'Sunday pickup — per kg: Iron ₹30, Paper ₹15, Copper ₹465, Aluminium ₹135, Brass ₹300, Steel ₹30, Plastic ₹10, E-waste ₹20; Cash / Gift Coupon — coupon gets 10% extra', hi: 'रविवार पिकअप — प्रति किलो: लोहा ₹30, काग़ज़ ₹15, तांबा ₹465, एल्युमिनियम ₹135, पीतल ₹300, स्टील ₹30, प्लास्टिक ₹10, ई-कचरा ₹20; नकद / गिफ्ट कूपन — कूपन पर 10% ज़्यादा' },
     rate: null, priceText: { te: 'క్యాష్ లేదా గిఫ్ట్ కూపన్', en: 'Cash or Gift Coupon', hi: 'नकद या गिफ्ट कूपन' }, unit: { te: '', en: '', hi: '' } },
   { key: 'oldClothes', name: { te: 'పాత బట్టలు', en: 'Old Clothes', hi: 'पुराने कपड़े' },
-    desc: { te: '₹5/కేజీ విలువ; క్యాష్ లేదా గిఫ్ట్ కూపన్ (కూపన్‌కి +10%)', en: '₹5/kg value; cash or gift coupon (+10% on coupon)', hi: '₹5/किलो मूल्य; नकद या गिफ्ट कूपन (कूपन पर +10%)' },
+    desc: { te: '₹5/కేజీ విలువ; క్యాష్ / గిఫ్ట్ కూపన్ — కూపన్‌కి 10% ఎక్కువ', en: '₹5/kg value; Cash / Gift Coupon — coupon gets 10% extra', hi: '₹5/किलो मूल्य; नकद / गिफ्ट कूपन — कूपन पर 10% ज़्यादा' },
     rate: null, priceText: { te: 'క్యాష్ లేదా గిఫ్ట్ కూపన్', en: 'Cash or Gift Coupon', hi: 'नकद या गिफ्ट कूपन' }, unit: { te: '', en: '', hi: '' } },
   { key: 'plant', name: { te: 'ప్లాంట్ కేర్', en: 'Plant Care', hi: 'प्लांट केयर' },
     desc: { te: 'లాక్ & లీవ్ మొక్కల సంరక్షణ', en: 'Lock & Leave plant care', hi: 'लॉक और लीव पौधों की देखभाल' },
