@@ -2672,6 +2672,25 @@
         // live (optional, from fetchMayuraLiveContext): {fetched, special,
         // popular}. The special/popular branches answer ONLY from it — a
         // missing or failed read is answered honestly, never invented.
+
+        function mayuraEmergencyAnswer(q, lang) {
+            const t=(q||'').toLowerCase();
+            const words=['పడిపో','పడ్డ','అత్యవసర','ఎమర్జెన్సీ','అంబులెన్స్','గుండె నొప్పి','స్పృహ','రక్తం','emergency','ambulance','fell down','fallen','chest pain','unconscious','bleeding','108','आपातकाल','एम्बुलेंस','गिर गए','गिर गया'];
+            if(!words.some(w=>t.includes(w))) return null;
+            if(lang==='en') return 'This is an emergency. Call 108 ambulance immediately, or 112. Do not wait for Availo. Also message Availo on WhatsApp: 9966157369.';
+            if(lang==='hi') return 'यह आपातकाल है। तुरंत 108 एम्बुलेंस या 112 पर कॉल करें। Availo का इंतज़ार न करें। WhatsApp पर Availo को भी बताएँ: 9966157369।';
+            return 'ఇది అత్యవసరం. వెంటనే 108 అంబులెన్స్‌కి లేదా 112కి కాల్ చేయండి. అవైలో కోసం ఆగకండి. WhatsAppలో అవైలోకి కూడా చెప్పండి: 9966157369.';
+        }
+        function mayuraRatesAnswer(lang) {
+            const L=lang==='hi'?'hi':lang==='en'?'en':'te';
+            try {
+                if(typeof AVAILO_RATES!=='undefined' && AVAILO_RATES.length){
+                    const parts=AVAILO_RATES.filter(x=>x.rate).map(x=>x.name[L]+' ₹'+x.rate+' '+(x.unit[L]||''));
+                    if(parts.length) return (L==='en'?'Home service starting prices: ':L==='hi'?'होम सर्विस शुरुआती कीमतें: ':'హోమ్ సర్వీస్ ప్రారంభ ధరలు: ')+parts.join(', ')+'. '+(L==='en'?'Parts extra. Confirm on WhatsApp: 9966157369.':L==='hi'?'पुर्ज़े अलग। WhatsApp पर पक्का करें: 9966157369।':'సామాన్లు సపరేట్. WhatsAppలో నిర్ధారించండి: 9966157369.');
+                }
+            } catch(e){}
+            return null;
+        }
         function mayuraCannedAnswer(q, lang, live) {
             const t = (q || '').toLowerCase();
             const L = lang === 'hi' ? 'hi' : lang === 'en' ? 'en' : 'te';
@@ -2758,6 +2777,7 @@
                 }
             };
             const has = (...words) => words.some(w => t.includes(w));
+            const emerg = mayuraEmergencyAnswer(q, L); if (emerg) return emerg;
             // Today's special / most-ordered (25 Nov 2026): these branches
             // answer ONLY from the live read passed in as `live`. No live
             // read (or a failed one) is answered honestly — never invented.
@@ -2783,7 +2803,7 @@
                 return popularText();
             }
             if (has('nri', 'ఎన్ఆర్ఐ', 'తల్లిదండ్రుల', 'parents', 'माता-पिता')) return A.nri[L];
-            if (has('రేటు', 'రేట్లు', 'ధర', 'ఖర్చు', 'rate', 'price', 'cost', 'दर', 'कीमत')) return A.rates[L];
+            if (has('రేటు', 'రేట్లు', 'ధర', 'ఖర్చు', 'rate', 'price', 'cost', 'दर', 'कीमत','ఎలక్ట్రీషియన్','electrician','ప్లంబర్','plumber')) return mayuraRatesAnswer(L) || A.rates[L];
             if (has('గేట్', 'gate', 'పాస్', 'pass', 'ఫ్లాట్', 'flat', 'విజిటర్', 'visitor', 'गेट', 'पास')) return A.gate[L];
             if (has('టేబుల్', 'table', 'బుకింగ్', 'booking', 'రిజర్వ్', 'टेबल', 'बुकिंग')) return A.booking[L];
             if (has('సెలూన్', 'salon', 'క్యూ', 'queue', 'టోకెన్', 'token', 'హెయిర్', 'hair', 'सैलून', 'कतार')) return A.salon[L];
@@ -2836,7 +2856,10 @@
             // Never throws — a failed read just means "could not check".
             let live = { fetched: false, special: null, popular: [] };
             try { live = await fetchMayuraLiveContext(q); } catch (e) { live = { fetched: false, special: null, popular: [] }; }
-            let answer = null;
+            let answer = mayuraEmergencyAnswer(q, currentLang);
+            if (!answer && /(రేటు|ధర|ఖర్చు|rate|price|cost|ఎలక్ట్రీషియన్|electrician|ప్లంబర్|plumber)/i.test(q)) answer = mayuraRatesAnswer(currentLang);
+            if (answer) { mayuraShowAnswer(answer); mayuraAddChat('mayura', answer); speakMayuraText(answer, currentLang); return; }
+            answer = null;
             try {
                 const url = (typeof AVAILO_SHEETS_URL !== 'undefined' && AVAILO_SHEETS_URL) ? AVAILO_SHEETS_URL : '';
                 if (url && typeof fetch === 'function') {
@@ -3912,18 +3935,22 @@
     </script>
 <!-- Availo home-screen install button: insert just before </body> in the LIVE index.html.
      Minimal change only. Does not touch prices, services, or page design. -->
-<button id="availoInstallBtn" type="button" style="position:fixed;left:16px;right:16px;top:10px;z-index:9999;background:#20dde0;color:#062033;border:0;border-radius:999px;padding:16px 20px;font-size:17px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer">
+<button id="availoInstallBtn" type="button" style="position:fixed;left:16px;right:64px;bottom:84px;z-index:9998;background:#20dde0;color:#062033;border:0;border-radius:999px;padding:16px 20px;font-size:17px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer">
   📲 హోమ్ స్క్రీన్‌లో Availo ఐకాన్ పెట్టండి
 </button>
+<button id="availoInstallClose" type="button" aria-label="మూసేయండి" style="position:fixed;right:16px;bottom:84px;z-index:9999;width:40px;height:52px;border:0;border-radius:999px;background:#062033;color:#fff;font-size:18px;cursor:pointer">✕</button>
 <div id="availoInstallHelp" role="status" style="display:none;position:fixed;left:16px;right:16px;bottom:84px;z-index:9999;background:#fff;color:#10233f;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.25)"></div>
 <script>
 (function () {
   var deferredPrompt = null;
   var btn = document.getElementById('availoInstallBtn');
   var help = document.getElementById('availoInstallHelp');
+  var closeBtn = document.getElementById('availoInstallClose');
+  try { if (sessionStorage.getItem('availoInstallDismissed')) { btn.style.display='none'; closeBtn.style.display='none'; } } catch(e) {}
+  closeBtn.addEventListener('click', function(){ btn.style.display='none'; closeBtn.style.display='none'; help.style.display='none'; try{sessionStorage.setItem('availoInstallDismissed','1');}catch(e){} });
   // Already installed / opened from home screen: hide the button.
   if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-    btn.style.display = 'none';
+    btn.style.display = 'none'; if(closeBtn) closeBtn.style.display='none';
     return;
   }
   window.addEventListener('beforeinstallprompt', function (e) {
