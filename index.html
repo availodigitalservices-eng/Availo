@@ -3910,5 +3910,48 @@
             });
         })();
     </script>
+<!-- Availo home-screen install button: insert just before </body> in the LIVE index.html.
+     Minimal change only. Does not touch prices, services, or page design. -->
+<button id="availoInstallBtn" type="button" style="position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#20dde0;color:#062033;border:0;border-radius:999px;padding:16px 20px;font-size:17px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer">
+  📲 హోమ్ స్క్రీన్‌లో Availo ఐకాన్ పెట్టండి
+</button>
+<div id="availoInstallHelp" role="status" style="display:none;position:fixed;left:16px;right:16px;bottom:84px;z-index:9999;background:#fff;color:#10233f;border-radius:16px;padding:16px 18px;font-size:16px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.25)"></div>
+<script>
+(function () {
+  var deferredPrompt = null;
+  var btn = document.getElementById('availoInstallBtn');
+  var help = document.getElementById('availoInstallHelp');
+  // Already installed / opened from home screen: hide the button.
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+    btn.style.display = 'none';
+    return;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  window.addEventListener('appinstalled', function () {
+    btn.style.display = 'none';
+    help.style.display = 'none';
+  });
+  btn.addEventListener('click', async function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      return;
+    }
+    var ua = navigator.userAgent;
+    help.textContent = /iPhone|iPad/i.test(ua)
+      ? 'iPhone: కింద Share నొక్కండి → Add to Home Screen నొక్కండి → Add.'
+      : 'Chrome మెనూ (⋮) నొక్కండి → Install app / Add to Home screen ఎంచుకోండి.';
+    help.style.display = 'block';
+  });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+
 </body>
 </html>
