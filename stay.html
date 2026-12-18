@@ -1,0 +1,24 @@
+<!doctype html><html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AVAILO Stay — డెమో / Demo</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#14213d}header{background:#0b3d5c;color:#fff;padding:22px}h1{margin:0}.badge{background:#ffd166;color:#14213d;padding:4px 10px;border-radius:20px;font-weight:700}.wrap{max-width:1000px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px #0001}button{background:#0b7a5c;color:#fff;border:0;padding:12px 16px;border-radius:10px;font-size:16px;margin:4px;cursor:pointer}.ghost{background:#e8eef4;color:#14213d}.qr{width:150px;height:150px;background:repeating-conic-gradient(#14213d 0 25%,#fff 0 50%) 0 0/24px 24px;border:10px solid #fff;outline:2px solid #14213d;margin:auto}.small{color:#555}.flow{font-size:18px;line-height:1.7}.log{background:#eef7f2;border-radius:10px;padding:12px;min-height:70px}footer{padding:20px;text-align:center;color:#555}
+</style></head><body>
+<header><span class="badge">డెమో మాత్రమే / DEMO ONLY</span><h1>AVAILO Stay</h1><p>స్కాన్ చేయండి, యాప్ వద్దు / Scan and Go, No App<br>ఇది నిజమైన బుకింగ్ కాదు. హోటల్‌కి చూపించే నమూనా మాత్రమే. / This is not live ordering or booking.</p></header>
+<div class="wrap">
+<section class="card"><h2>ట్రయల్‌లో ఏమి వస్తుంది? / What the trial proves</h2><p class="flow">1. ఎంక్వైరీ డెస్క్ QR → గదుల వివరాలు, డిజిటల్ ఎంట్రీ<br>2. రూమ్ QR → మెనూ, రూమ్ సర్వీస్, రిసెప్షన్<br>3. రిసెప్షన్‌కి వెంటనే అభ్యర్థన<br>4. యజమానికీ రోజు రిపోర్ట్<br>5. స్టాఫ్ హాజరు QR / కార్డు</p><p><b>ధరలు ఇక్కడ చూపించలేదు.</b> నిజమైన ధరలు హోటల్ ఇచ్చినవే పెడతాం. / No invented hotel prices.</p></section>
+<div class="grid">
+<section class="card"><h2>1) రూమ్ QR / Room QR</h2><div class="qr"></div><p style="text-align:center"><b>Room 101 — డెమో</b><br>కస్టమర్ స్కాన్ చేస్తే కింద తెరుచుకుంటుంది</p></section>
+<section class="card"><h2>2) కస్టమర్ స్క్రీన్ / Customer screen</h2><p>నమస్కారం! ఏమి కావాలి?</p>
+<button onclick="req('భోజన మెనూ / Food menu')">🍽️ భోజనం / Food</button>
+<button onclick="req('నీళ్లు / Drinking water')">💧 నీళ్లు / Water</button>
+<button onclick="req('టవల్ / Towel')">🧺 టవల్ / Towel</button>
+<button onclick="req('రూమ్ శుభ్రం / Room cleaning')">🧹 శుభ్రం / Cleaning</button>
+<button onclick="req('రిసెప్షన్‌కి మాట్లాడాలి / Talk to reception')">☎️ రిసెప్షన్ / Reception</button>
+<button class="ghost" onclick="req('చెక్‌అవుట్ సమయం / Checkout time')">🕚 చెక్‌అవుట్ / Checkout</button>
+<div class="log" id="cust">బటన్ నొక్కి చూడండి — డెమోలో ఏమీ నిజంగా పంపబడదు.</div></section>
+<section class="card"><h2>3) రిసెప్షన్ వ్యూ / Reception view</h2><div class="log" id="rec">ఇంకా అభ్యర్థన లేదు / No request yet</div><p class="small">నిజమైన ట్రయల్‌లో: రూమ్ నంబర్, సమయం, అభ్యర్థన రిసెప్షన్ ఫోన్/టాబ్‌లో కనిపిస్తుంది. పని అయ్యాక “అయింది” నొక్కుతారు.</p></section>
+<section class="card"><h2>4) యజమాని రిపోర్ట్ / Owner daily report</h2><ul><li>ఈరోజు చెక్-ఇన్ / చెక్-అవుట్ లెక్క</li><li>వచ్చిన సందర్శకుల లెక్క</li><li>రూమ్ సర్వీస్ అభ్యర్థనలు, పూర్తయినవి</li><li>స్టాఫ్ హాజరు: వచ్చిన సమయం, వెళ్లిన సమయం</li></ul><p class="small">డెమో లెక్కలు చూపించలేదు — నిజమైన లెక్కలు ట్రయల్‌లోనే వస్తాయి.</p></section>
+<section class="card"><h2>5) ఎంక్వైరీ డెస్క్ / Enquiry desk</h2><p>స్కాన్ → గది ఉందా లేదా, హోటల్ ఇచ్చిన ధర, డిజిటల్ ఎంట్రీ ఫారం. పుస్తకంలో రాయక్కర్లేదు.</p></section>
+<section class="card"><h2>ఒక వారం ఉచిత ట్రయల్ / One-week free trial</h2><p>ముందు చూపిస్తాం, తర్వాతే నిర్ణయం. నచ్చకపోతే ఆపేయొచ్చు. యాప్ ఇన్‌స్టాల్ చేయక్కర్లేదు, భయం వద్దు, డబ్బు వద్దు.</p><p><b>AVAILO</b> • availoservices.in • WhatsApp 9966157369</p></section>
+</div></div>
+<footer>AVAILO Stay Demo • Demo only, not live ordering • ధరలు హోటల్ ఇచ్చినవే</footer>
+<script>function req(x){var t=new Date().toLocaleTimeString('en-IN');document.getElementById('cust').innerHTML='✅ అభ్యర్థన నమోదైంది (డెమో): <b>'+x+'</b><br>సమయం: '+t;document.getElementById('rec').innerHTML='🔔 <b>Room 101</b> — '+x+'<br>సమయం: '+t+'<br><button onclick="done()">అయింది / Done</button>'}function done(){document.getElementById('rec').innerHTML='✅ పూర్తయింది / Completed (demo)';document.getElementById('cust').innerHTML='✅ మీ అభ్యర్థన పూర్తయింది. ధన్యవాదాలు! (డెమో)'}</script>
+</body></html>
