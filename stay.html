@@ -1,24 +1,112 @@
-<!doctype html><html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AVAILO Stay — డెమో / Demo</title><style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#14213d}header{background:#0b3d5c;color:#fff;padding:22px}h1{margin:0}.badge{background:#ffd166;color:#14213d;padding:4px 10px;border-radius:20px;font-weight:700}.wrap{max-width:1000px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px #0001}button{background:#0b7a5c;color:#fff;border:0;padding:12px 16px;border-radius:10px;font-size:16px;margin:4px;cursor:pointer}.ghost{background:#e8eef4;color:#14213d}.qr{width:150px;height:150px;background:repeating-conic-gradient(#14213d 0 25%,#fff 0 50%) 0 0/24px 24px;border:10px solid #fff;outline:2px solid #14213d;margin:auto}.small{color:#555}.flow{font-size:18px;line-height:1.7}.log{background:#eef7f2;border-radius:10px;padding:12px;min-height:70px}footer{padding:20px;text-align:center;color:#555}
+<!doctype html>
+<html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AVAILO Stay — డెమో</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Telugu",sans-serif;background:#eef2f5;color:#14213d}
+header{background:#0b3d5c;color:#fff;padding:16px;text-align:center}header h1{margin:4px 0;font-size:28px}.badge{display:inline-block;background:#ffd166;color:#14213d;font-weight:800;padding:4px 12px;border-radius:99px}
+.wrap{max-width:520px;margin:auto;padding:14px 14px 90px}.screen{display:none}.screen.on{display:block}
+.card{background:#fff;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 2px 12px #0002}
+.qr{width:170px;height:170px;margin:14px auto;background:repeating-conic-gradient(#14213d 0 25%,#fff 0 50%) 0 0/26px 26px;border:12px solid #fff;outline:3px solid #14213d;border-radius:8px}
+.big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-radius:16px;padding:18px;margin:10px 0;font-size:20px;font-weight:800;cursor:pointer;background:#fff;color:#14213d;box-shadow:0 2px 10px #0002}
+.big small{display:block;font-size:14px;font-weight:600;color:#5b6b7c}.ico{font-size:34px}
+.food{background:#0b7a5c;color:#fff}.food small{color:#d8f3e8}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 8px #0001}
+.item b{flex:1;font-size:18px}.item small{display:block;color:#5b6b7c;font-weight:600}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:50%;border:0;font-size:22px;font-weight:800;background:#e8eef4;cursor:pointer}.qty span{min-width:22px;text-align:center;font-weight:800;font-size:18px}
+.cta{width:100%;border:0;border-radius:16px;padding:18px;font-size:20px;font-weight:800;background:#0b7a5c;color:#fff;cursor:pointer;margin:14px 0}
+.back{border:0;background:#e8eef4;border-radius:99px;padding:10px 18px;font-size:16px;font-weight:800;cursor:pointer}
+.cat{font-size:20px;margin:20px 4px 4px;color:#0b3d5c}
+.log{background:#eef7f2;border-radius:14px;padding:14px;margin:10px 0;line-height:1.6}
+.done{background:#0b7a5c;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;margin-top:8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;display:flex;max-width:520px;margin:auto}
+nav button{flex:1;border:0;background:#fff;padding:12px 4px;font-size:15px;font-weight:800;cursor:pointer;color:#5b6b7c}nav button.on{color:#0b7a5c}
+.note{color:#5b6b7c;line-height:1.6}.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#14213d;color:#fff;padding:12px 20px;border-radius:99px;font-weight:800;display:none;z-index:9}
 </style></head><body>
-<header><span class="badge">డెమో మాత్రమే / DEMO ONLY</span><h1>AVAILO Stay</h1><p>స్కాన్ చేయండి, యాప్ వద్దు / Scan and Go, No App<br>ఇది నిజమైన బుకింగ్ కాదు. హోటల్‌కి చూపించే నమూనా మాత్రమే. / This is not live ordering or booking.</p></header>
+<header><span class="badge">డెమో మాత్రమే / DEMO ONLY</span><h1>AVAILO Stay</h1><div>స్కాన్ చేయండి, యాప్ వద్దు • Scan and Go, No App</div></header>
 <div class="wrap">
-<section class="card"><h2>ట్రయల్‌లో ఏమి వస్తుంది? / What the trial proves</h2><p class="flow">1. ఎంక్వైరీ డెస్క్ QR → గదుల వివరాలు, డిజిటల్ ఎంట్రీ<br>2. రూమ్ QR → మెనూ, రూమ్ సర్వీస్, రిసెప్షన్<br>3. రిసెప్షన్‌కి వెంటనే అభ్యర్థన<br>4. యజమానికీ రోజు రిపోర్ట్<br>5. స్టాఫ్ హాజరు QR / కార్డు</p><p><b>ధరలు ఇక్కడ చూపించలేదు.</b> నిజమైన ధరలు హోటల్ ఇచ్చినవే పెడతాం. / No invented hotel prices.</p></section>
-<div class="grid">
-<section class="card"><h2>1) రూమ్ QR / Room QR</h2><div class="qr"></div><p style="text-align:center"><b>Room 101 — డెమో</b><br>కస్టమర్ స్కాన్ చేస్తే కింద తెరుచుకుంటుంది</p></section>
-<section class="card"><h2>2) కస్టమర్ స్క్రీన్ / Customer screen</h2><p>నమస్కారం! ఏమి కావాలి?</p>
-<button onclick="req('భోజన మెనూ / Food menu')">🍽️ భోజనం / Food</button>
-<button onclick="req('నీళ్లు / Drinking water')">💧 నీళ్లు / Water</button>
-<button onclick="req('టవల్ / Towel')">🧺 టవల్ / Towel</button>
-<button onclick="req('రూమ్ శుభ్రం / Room cleaning')">🧹 శుభ్రం / Cleaning</button>
-<button onclick="req('రిసెప్షన్‌కి మాట్లాడాలి / Talk to reception')">☎️ రిసెప్షన్ / Reception</button>
-<button class="ghost" onclick="req('చెక్‌అవుట్ సమయం / Checkout time')">🕚 చెక్‌అవుట్ / Checkout</button>
-<div class="log" id="cust">బటన్ నొక్కి చూడండి — డెమోలో ఏమీ నిజంగా పంపబడదు.</div></section>
-<section class="card"><h2>3) రిసెప్షన్ వ్యూ / Reception view</h2><div class="log" id="rec">ఇంకా అభ్యర్థన లేదు / No request yet</div><p class="small">నిజమైన ట్రయల్‌లో: రూమ్ నంబర్, సమయం, అభ్యర్థన రిసెప్షన్ ఫోన్/టాబ్‌లో కనిపిస్తుంది. పని అయ్యాక “అయింది” నొక్కుతారు.</p></section>
-<section class="card"><h2>4) యజమాని రిపోర్ట్ / Owner daily report</h2><ul><li>ఈరోజు చెక్-ఇన్ / చెక్-అవుట్ లెక్క</li><li>వచ్చిన సందర్శకుల లెక్క</li><li>రూమ్ సర్వీస్ అభ్యర్థనలు, పూర్తయినవి</li><li>స్టాఫ్ హాజరు: వచ్చిన సమయం, వెళ్లిన సమయం</li></ul><p class="small">డెమో లెక్కలు చూపించలేదు — నిజమైన లెక్కలు ట్రయల్‌లోనే వస్తాయి.</p></section>
-<section class="card"><h2>5) ఎంక్వైరీ డెస్క్ / Enquiry desk</h2><p>స్కాన్ → గది ఉందా లేదా, హోటల్ ఇచ్చిన ధర, డిజిటల్ ఎంట్రీ ఫారం. పుస్తకంలో రాయక్కర్లేదు.</p></section>
-<section class="card"><h2>ఒక వారం ఉచిత ట్రయల్ / One-week free trial</h2><p>ముందు చూపిస్తాం, తర్వాతే నిర్ణయం. నచ్చకపోతే ఆపేయొచ్చు. యాప్ ఇన్‌స్టాల్ చేయక్కర్లేదు, భయం వద్దు, డబ్బు వద్దు.</p><p><b>AVAILO</b> • availoservices.in • WhatsApp 9966157369</p></section>
-</div></div>
-<footer>AVAILO Stay Demo • Demo only, not live ordering • ధరలు హోటల్ ఇచ్చినవే</footer>
-<script>function req(x){var t=new Date().toLocaleTimeString('en-IN');document.getElementById('cust').innerHTML='✅ అభ్యర్థన నమోదైంది (డెమో): <b>'+x+'</b><br>సమయం: '+t;document.getElementById('rec').innerHTML='🔔 <b>Room 101</b> — '+x+'<br>సమయం: '+t+'<br><button onclick="done()">అయింది / Done</button>'}function done(){document.getElementById('rec').innerHTML='✅ పూర్తయింది / Completed (demo)';document.getElementById('cust').innerHTML='✅ మీ అభ్యర్థన పూర్తయింది. ధన్యవాదాలు! (డెమో)'}</script>
-</body></html>
+
+<!-- 1 SCAN -->
+<section class="screen on" id="s-scan"><div class="card" style="text-align:center">
+<h2>రూమ్ QR స్కాన్</h2><div class="qr"></div><p><b>Room 101 — డెమో</b></p>
+<p class="note">కస్టమర్ రూమ్‌లో QR స్కాన్ చేస్తే, యాప్ లేకుండా నేరుగా ఈ స్క్రీన్ తెరుచుకుంటుంది. నిజమైన బుకింగ్ కాదు, హోటల్‌కి చూపించే నమూనా మాత్రమే.</p>
+<button class="cta" onclick="go('s-home')">స్కాన్ చేసినట్టు తెరవండి 👆</button></div></section>
+
+<!-- 2 HOME -->
+<section class="screen" id="s-home">
+<div class="card"><h2 style="margin:0">నమస్కారం! Room 101</h2><p class="note">ఏమి కావాలో టచ్ చేయండి 👇</p></div>
+<button class="big food" onclick="go('s-menu')"><span class="ico">🍽️</span><span>భోజన మెనూ<small>టచ్ చేస్తే మెనూ తెరుచుకుంటుంది</small></span></button>
+<button class="big" onclick="req('💧 తాగునీరు / Drinking water')"><span class="ico">💧</span><span>నీళ్లు<small>రూమ్‌కి పంపండి</small></span></button>
+<button class="big" onclick="req('🧺 టవల్ / Towel')"><span class="ico">🧺</span><span>టవల్<small>అదనపు టవల్</small></span></button>
+<button class="big" onclick="req('🧹 రూమ్ శుభ్రం / Room cleaning')"><span class="ico">🧹</span><span>రూమ్ శుభ్రం<small>క్లీనింగ్ కోసం</small></span></button>
+<button class="big" onclick="req('☎️ రిసెప్షన్‌కి మాట్లాడాలి / Talk to reception')"><span class="ico">☎️</span><span>రిసెప్షన్<small>మాట్లాడాలి</small></span></button>
+<button class="big" onclick="req('🕚 చెక్‌అవుట్ సమయం / Checkout time')"><span class="ico">🕚</span><span>చెక్‌అవుట్<small>సమయం తెలుసుకోండి</small></span></button>
+<div class="log" id="cust">బటన్ టచ్ చేసి చూడండి — డెమోలో ఏమీ నిజంగా పంపబడదు.</div>
+</section>
+
+<!-- 3 MENU -->
+<section class="screen" id="s-menu">
+<button class="back" onclick="go('s-home')">⬅ వెనక్కి</button>
+<h2>🍽️ భోజన మెనూ</h2>
+<p class="note">ఇది నమూనా మెనూ మాత్రమే. ధరలు చూపించలేదు — నిజమైన మెనూ, ధరలు హోటల్ ఇచ్చినవే పెడతాం.</p>
+<div id="menu"></div>
+<button class="cta" onclick="order()">ఆర్డర్ రిసెప్షన్‌కి పంపండి ➜</button>
+</section>
+
+<!-- 4 RECEPTION -->
+<section class="screen" id="s-rec"><h2>🔔 రిసెప్షన్ వ్యూ</h2>
+<p class="note">కస్టమర్ టచ్ చేసినది ఇక్కడ వెంటనే కనిపిస్తుంది — రూమ్ నంబర్, సమయంతో.</p>
+<div id="reclist"><div class="log">ఇంకా అభ్యర్థన లేదు. ముందు కస్టమర్ స్క్రీన్‌లో ఏదైనా టచ్ చేయండి.</div></div></section>
+
+<!-- 5 OWNER -->
+<section class="screen" id="s-own"><h2>📊 యజమాని రోజు రిపోర్ట్</h2>
+<div class="card"><p>ఈ డెమోలో వచ్చిన అభ్యర్థనలు: <b id="own-total">0</b></p>
+<p>పూర్తయినవి: <b id="own-done">0</b></p>
+<p class="note">నిజమైన ట్రయల్‌లో: చెక్-ఇన్ / చెక్-అవుట్ లెక్క, సందర్శకుల లెక్క, రూమ్ సర్వీస్ అభ్యర్థనలు, స్టాఫ్ హాజరు — రోజూ యజమానికీ రిపోర్ట్ వస్తుంది.</p></div>
+<div class="card"><h3>ఎంక్వైరీ డెస్క్ QR</h3><p class="note">స్కాన్ → గది ఉందా లేదా, హోటల్ ఇచ్చిన ధర, డిజిటల్ ఎంట్రీ. పుస్తకంలో రాయక్కర్లేదు.</p></div>
+<div class="card"><h3>ఒక వారం ఉచిత ట్రయల్</h3><p class="note">ముందు చూపిస్తాం, తర్వాతే నిర్ణయం. నచ్చకపోతే ఆపేయొచ్చు. యాప్ వద్దు, డబ్బు వద్దు.</p>
+<p><b>AVAILO</b> • availoservices.in • WhatsApp 9966157369</p></div></section>
+</div>
+
+<nav>
+<button id="n-scan" class="on" onclick="go('s-scan')">📷 స్కాన్</button>
+<button id="n-home" onclick="go('s-home')">🛏️ రూమ్</button>
+<button id="n-menu" onclick="go('s-menu')">🍽️ మెనూ</button>
+<button id="n-rec" onclick="go('s-rec')">🔔 రిసెప్షన్</button>
+<button id="n-own" onclick="go('s-own')">📊 ఓనర్</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+var MENU=[["టిఫిన్ / Tiffin",["ఇడ్లీ","దోస","పూరి","ఉప్మా"]],
+["భోజనం / Meals",["వెజ్ మీల్స్","చికెన్ బిర్యానీ","వెజ్ బిర్యానీ","పప్పు + కూర"]],
+["స్నాక్స్ / Snacks",["సమోసా","బజ్జీలు","ఫ్రెంచ్ ఫ్రైస్"]],
+["పానీయాలు / Drinks",["టీ","కాఫీ","బాదం పాలు","ఫ్రూట్ జ్యూస్"]]];
+var qty={},total=0,doneN=0,seq=0;
+var mh='';
+MENU.forEach(function(c){mh+='<div class="cat">'+c[0]+'</div>';c[1].forEach(function(n){qty[n]=0;
+mh+='<div class="item"><b>'+n+'<small>నమూనా ఐటమ్ • ధర హోటల్‌దే</small></b><div class="qty"><button onclick="chg(\''+n+'\',-1)">−</button><span id="q-'+n+'">0</span><button onclick="chg(\''+n+'\',1)">+</button></div></div>';});});
+document.getElementById('menu').innerHTML=mh;
+function chg(n,d){qty[n]=Math.max(0,qty[n]+d);document.getElementById('q-'+n).textContent=qty[n];}
+function go(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
+document.getElementById(id).classList.add('on');
+document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('on')});
+var nb=document.getElementById('n-'+id.slice(2));if(nb)nb.classList.add('on');window.scrollTo(0,0);}
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2200);}
+function pushRec(text){seq++;total++;document.getElementById('own-total').textContent=total;
+var t=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+var list=document.getElementById('reclist');if(seq===1)list.innerHTML='';
+var d=document.createElement('div');d.className='log';d.id='r'+seq;
+d.innerHTML='🔔 <b>Room 101</b> • '+t+'<br>'+text+'<br><button class="done" onclick="finish('+seq+')">అయింది / Done</button>';
+list.prepend(d);}
+function finish(i){var d=document.getElementById('r'+i);d.innerHTML='✅ <b>Room 101</b> — పూర్తయింది / Completed (డెమో)';
+doneN++;document.getElementById('own-done').textContent=doneN;
+document.getElementById('cust').innerHTML='✅ మీ అభ్యర్థన పూర్తయింది. ధన్యవాదాలు! (డెమో)';}
+function req(x){pushRec(x);
+document.getElementById('cust').innerHTML='✅ అభ్యర్థన రిసెప్షన్‌కి వెళ్లింది (డెమో): <b>'+x+'</b>';
+toast('రిసెప్షన్‌కి వెళ్లింది ✅');}
+function order(){var lines=[];Object.keys(qty).forEach(function(n){if(qty[n]>0)lines.push(n+' × '+qty[n])});
+if(!lines.length){toast('ముందు ఐటమ్ ఎంచుకోండి');return;}
+pushRec('🍽️ భోజన ఆర్డర్:<br>• '+lines.join('<br>• '));
+document.getElementById('cust').innerHTML='✅ ఆర్డర్ రిసెప్షన్‌కి వెళ్లింది (డెమో): <b>'+lines.join(', ')+'</b>';
+Object.keys(qty).forEach(function(n){qty[n]=0;document.getElementById('q-'+n).textContent='0'});
+toast('ఆర్డర్ వెళ్లింది ✅');go('s-rec');}
+</script></body></html>
